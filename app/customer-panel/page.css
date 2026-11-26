@@ -140,3 +140,13 @@ body {
 .kiosk-check-icon {
   color: #34d399;
 }
+
+.kiosk-error-caja {
+  text-align: center;
+  padding: 16px;
+}
+
+.kiosk-error-bloque {
+  display: block;
+  margin-bottom: 10px;
+}

@@ -10,19 +10,13 @@ import React, {
 } from "react";
 import { Button, Typography, Space, Segmented } from "antd";
 import {
-  EnvironmentOutlined,
-  GlobalOutlined,
-  DownOutlined,
-  CustomerServiceOutlined,
-  PhoneOutlined,
-  LoadingOutlined,
-  CheckCircleOutlined,
   CarOutlined,
   QrcodeOutlined,
   ReloadOutlined,
 } from "@ant-design/icons";
 import QRCode from "qrcode";
 
+import { KioskHeader } from "./components/KioskHeader";
 import KioskInitial from "./components/Initial";
 import KioskScanner from "./components/Lpr";
 import KioskTicket from "../components/gate/Ticket";
@@ -32,65 +26,58 @@ import ReservationQrScanner, {
 } from "../components/gate/ReservationQrScanner";
 
 import { getValidPlates, processGateEntry } from "@/app/lib/api/gate";
-import { checkInTicket, type Ticket } from "@/app/lib/api/tickets";
+import { checkInTicket, getTicketsPaginated, type Ticket } from "@/app/lib/api/tickets";
+import { getParkingLots, type ParkingLot } from "@/app/lib/api/lots";
 
 import "./page.css";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const DEFAULT_PLATES = ["A-312-XYZ", "B-214-ABC", "C-923-ZZZ", "D-216-WWW", "E-581-QQQ"];
-const DEFAULT_LOT_ID = 1;
+const DEFAULT_LOT_ID = 3;
+const NO_SPACE_IN_LOT_MSG = "No hay espacios disponibles en esta localidad";
 
-const TRANSLATIONS = {
-  es: {
-    barrierOpen: "BARRERA ABIERTA",
-    getTicket: "OBTENER TICKET",
-    pressTicket: "TOCAR AQUÍ",
-    approachVehicle: "Acerque su vehículo a la barra de contención para lectura automática",
-    plateRecognition: "RECONOCIMIENTO DE MATRÍCULA",
-    scanning: "LEYENDO PLACA LPR...",
-    printingTicket: "Imprimiendo ticket…",
-    takeTicket: "RETIRE SU TICKET TÉRMICO",
-    ticketInstruction: "Por favor tome el boleto impreso en el slot inferior",
-    parkingReceipt: "Comprobante de Estacionamiento",
-    plateLabel: "MATRÍCULA:",
-    dateTimeLabel: "FECHA / HORA:",
-    locationLabel: "UBICACIÓN:",
-    rateLabel: "TARIFA:",
-    barrierOpenTitle: "¡BARRERA ABIERTA!",
-    driveCarefully: "AVANCE CON PRECAUCIÓN HASTA SU ESPACIO ASIGNADO",
-    closingIn: "Cierre automático en:",
-    needHelp: "¿Necesita asistencia personal?",
-    pressSupport: "Presione el botón de soporte",
-    assistance: "Asistencia",
-    calling: "LLAMANDO...",
-    connected: "OPERADOR CONECTADO",
-  },
-  en: {
-    barrierOpen: "GATE OPEN",
-    getTicket: "GET TICKET",
-    pressTicket: "PRESS FOR TICKET • TAP HERE",
-    approachVehicle: "Move your vehicle close to the barrier for automatic recognition",
-    plateRecognition: "LICENSE PLATE RECOGNITION",
-    scanning: "SCANNING PLATE...",
-    printingTicket: "Printing ticket…",
-    takeTicket: "TAKE YOUR THERMAL TICKET",
-    ticketInstruction: "Please take the printed ticket from the lower slot",
-    parkingReceipt: "Parking Receipt",
-    plateLabel: "LICENSE PLATE:",
-    dateTimeLabel: "DATE / TIME:",
-    locationLabel: "LOCATION:",
-    rateLabel: "RATE:",
-    barrierOpenTitle: "GATE OPEN!",
-    driveCarefully: "PROCEED CAREFULLY TO YOUR ASSIGNED SPACE",
-    closingIn: "Auto-closing in:",
-    needHelp: "Do you need personal assistance?",
-    pressSupport: "Press the support button",
-    assistance: "Assistance",
-    calling: "CALLING...",
-    connected: "OPERATOR CONNECTED",
-  },
-} as const;
+const formatLotDisplayName = (rawName?: string | null): string => {
+  if (!rawName) return "Recinto UASD Baní";
+  const cleaned = rawName.replace(/[-_]+/g, " ").trim();
+  if (!cleaned) return "Recinto UASD Baní";
+
+  const specialUpper = new Map<string, string>([
+    ["uasd", "UASD"],
+    ["rd", "RD"],
+    ["dn", "DN"],
+  ]);
+
+  return cleaned
+    .split(/\s+/)
+    .map((word) => {
+      const lower = word.toLowerCase();
+      if (specialUpper.has(lower)) return specialUpper.get(lower)!;
+      if (lower === "bani" || lower === "baní") return "Baní";
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(" ");
+};
+
+const KIOSK_DICT = {
+  barrierOpen: "BARRERA ABIERTA",
+  getTicket: "OBTENER TICKET",
+  pressTicket: "TOCAR AQUÍ",
+  approachVehicle: "Acerque su vehículo a la barra de contención para lectura automática",
+  plateRecognition: "RECONOCIMIENTO DE MATRÍCULA",
+  scanning: "LEYENDO PLACA LPR...",
+  printingTicket: "Imprimiendo ticket…",
+  takeTicket: "RETIRE SU TICKET TÉRMICO",
+  ticketInstruction: "Por favor tome el boleto impreso en el slot inferior",
+  parkingReceipt: "Comprobante de Estacionamiento",
+  plateLabel: "MATRÍCULA:",
+  dateTimeLabel: "FECHA / HORA:",
+  locationLabel: "UBICACIÓN:",
+  rateLabel: "TARIFA:",
+  barrierOpenTitle: "¡BARRERA ABIERTA!",
+  driveCarefully: "AVANCE CON PRECAUCIÓN HASTA SU ESPACIO ASIGNADO",
+  closingIn: "Cierre automático en:",
+};
 
 type TicketExt = Ticket & {
   rate_amount?: number | string | null;
@@ -142,17 +129,85 @@ class AreaErrorBoundary extends Component<
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const getErrMsg = (err: unknown): string => {
-  if (!err) return "Error desconocido";
+const extractRawErrorText = (err: unknown): string => {
+  if (!err) return "";
   if (typeof err === "string") return err;
-  if (err instanceof Error) return err.message;
-  const o = err as { message?: unknown; body?: { message?: unknown }; data?: { message?: unknown } };
-  const raw = o.body?.message ?? o.data?.message ?? o.message ?? err;
-  return Array.isArray(raw) ? raw.join(", ") : String(raw);
+  if (err instanceof Error) return err.message || "";
+  const o = err as {
+    message?: unknown;
+    body?: { message?: unknown };
+    data?: { message?: unknown };
+  };
+  const raw = o.body?.message ?? o.data?.message ?? o.message;
+  if (Array.isArray(raw)) return raw.join(", ");
+  return typeof raw === "string" ? raw : "";
 };
 
+const isNoSpaceError = (err: unknown): boolean => {
+  const txt = extractRawErrorText(err).toLowerCase();
+  return (
+    txt.includes("no hay espacios disponibles") ||
+    txt.includes("no hay espacio disponible") ||
+    txt.includes("sin espacio") ||
+    txt.includes("no available space") ||
+    txt.includes("piso 1") ||
+    txt.includes("floor") ||
+    txt.includes("piso") ||
+    txt.includes("espacio") ||
+    txt.includes("space") ||
+    txt.includes("localidad") ||
+    txt.includes("lot") ||
+    txt.includes("full")
+  );
+};
+
+const isDuplicateError = (err: unknown): boolean => {
+  if (err && typeof err === "object") {
+    const o = err as {
+      status?: number;
+      statusCode?: number;
+      body?: { statusCode?: number };
+      data?: { statusCode?: number };
+    };
+    const st = o.status ?? o.statusCode ?? o.body?.statusCode ?? o.data?.statusCode;
+    if (Number(st) === 409) return true;
+  }
+  const txt = extractRawErrorText(err).toLowerCase();
+  return txt.includes("409") || txt.includes("ya tiene un ticket activo") || txt.includes("ticket activo");
+};
+
+const toFriendlyKioskError = (err: unknown, hasCandidatePlates = true): string => {
+  if (isNoSpaceError(err)) return NO_SPACE_IN_LOT_MSG;
+  const txt = extractRawErrorText(err).trim();
+  if (isDuplicateError(err)) {
+    return hasCandidatePlates
+      ? NO_SPACE_IN_LOT_MSG
+      : "No hay matrículas disponibles";
+  }
+  if (!txt || txt.includes("500") || txt.toLowerCase().includes("internal server error")) {
+    return hasCandidatePlates
+      ? NO_SPACE_IN_LOT_MSG
+      : "No hay matrículas disponibles";
+  }
+  return txt;
+};
+
+const extractTicketPlate = (t: Ticket): string =>
+  String(
+    t.vehiclePlateNumber ||
+      t.plateNumber ||
+      t.vehicle?.plateNumber ||
+      t.reservation?.vehiclePlateNumber ||
+      "",
+  )
+    .trim()
+    .toUpperCase();
+
 export default function CustomerPanelPage() {
-  const [lang, setLang] = useState<"es" | "en">("es");
+  const [lots, setLots] = useState<ParkingLot[]>([]);
+  const [lotsLoading, setLotsLoading] = useState<boolean>(true);
+  const [selectedLotId, setSelectedLotId] = useState<number>(DEFAULT_LOT_ID);
+
   const [entryType, setEntryType] = useState<"SIN_RESERVACION" | "CON_RESERVACION">("SIN_RESERVACION");
   const [reservationCode, setReservationCode] = useState("");
   const [reservationLoading, setReservationLoading] = useState(false);
@@ -171,14 +226,10 @@ export default function CustomerPanelPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [countdown, setCountdown] = useState(5);
-  const [supportLoading, setSupportLoading] = useState(false);
-  const [supportConnected, setSupportConnected] = useState(false);
 
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const flowTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const countdownRef = useRef<NodeJS.Timeout | null>(null);
-
-  const dict = TRANSLATIONS[lang];
 
   const clearTimers = () => {
     if (flowTimeoutRef.current) clearTimeout(flowTimeoutRef.current);
@@ -188,16 +239,40 @@ export default function CustomerPanelPage() {
   };
 
   useEffect(() => {
+    let active = true;
+    getParkingLots()
+      .then((data) => {
+        if (!active || !Array.isArray(data) || data.length === 0) return;
+        setLots(data);
+        const defaultLot = data.find((l) => Number(l.id) === DEFAULT_LOT_ID);
+        setSelectedLotId((current) => {
+          const exists = data.some((l) => Number(l.id) === Number(current));
+          if (exists) return current;
+          return defaultLot ? Number(defaultLot.id) : Number(data[0].id);
+        });
+      })
+      .catch((err) => {
+        console.error("[Kiosk lots]", err);
+      })
+      .finally(() => {
+        if (active) setLotsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const tick = () => {
       const now = new Date();
-      const loc = lang === "en" ? "en-US" : "es-DO";
-      setLiveTime(now.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
-      setLiveDate(now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      setLiveTime(now.toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+      setLiveDate(now.toLocaleDateString("es-DO", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [lang]);
+  }, []);
 
   useEffect(() => {
     if (step !== "ticket") return;
@@ -236,6 +311,26 @@ export default function CustomerPanelPage() {
 
   useEffect(() => () => clearTimers(), []);
 
+  const selectedLot = lots.find((l) => Number(l.id) === Number(selectedLotId));
+  const currentLocationName = lotsLoading
+    ? "Cargando localidad..."
+    : formatLotDisplayName(selectedLot?.name);
+
+  const handleSelectLot = (lotId: number) => {
+    clearTimers();
+    setErrorMsg(null);
+    setSelectedLotId(lotId);
+    setStep("initial");
+  };
+
+  const handleCycleLot = () => {
+    if (lots.length <= 1) return;
+    const currentIndex = lots.findIndex((l) => Number(l.id) === Number(selectedLotId));
+    const nextLot = lots[(currentIndex + 1) % lots.length];
+    if (!nextLot) return;
+    handleSelectLot(Number(nextLot.id));
+  };
+
   const openTicketThenGate = (data: {
     plate: string;
     code: string;
@@ -264,24 +359,107 @@ export default function CustomerPanelPage() {
     }, 3500);
   };
 
+  const getAllActivePlatesSet = async (): Promise<Set<string>> => {
+    const activePlates = new Set<string>();
+    let page = 1;
+    const limit = 100;
+
+    try {
+      while (page <= 20) {
+        const res = await getTicketsPaginated({ status: "ACTIVE", page, limit });
+        const rows = res?.data ?? [];
+        for (const row of rows) {
+          const plate = extractTicketPlate(row);
+          if (plate) activePlates.add(plate);
+        }
+        if (rows.length < limit) break;
+        const metaObj = res as unknown as {
+          meta?: { total?: number; totalItems?: number };
+          pagination?: { total?: number };
+        };
+        const total =
+          metaObj?.meta?.total ??
+          metaObj?.meta?.totalItems ??
+          metaObj?.pagination?.total;
+        if (typeof total === "number" && page * limit >= total) break;
+        page += 1;
+      }
+    } catch (err) {
+      console.error("[Kiosk active tickets lookup]", err);
+    }
+
+    return activePlates;
+  };
+
+  const getCandidatePlatesWithoutActiveTicket = async (): Promise<string[]> => {
+    const [platesFromApi, activePlateSet] = await Promise.all([
+      getValidPlates().catch(() => DEFAULT_PLATES),
+      getAllActivePlatesSet(),
+    ]);
+
+    return Array.from(
+      new Set<string>([
+        ...(Array.isArray(platesFromApi) ? platesFromApi : []),
+        ...DEFAULT_PLATES,
+      ]),
+    )
+      .map((p) => String(p).trim().toUpperCase())
+      .filter((p) => p && !activePlateSet.has(p));
+  };
+
   const startTicketFlow = async () => {
     clearTimers();
     setErrorMsg(null);
-    setLprSubtitle(lang === "en" ? "Processing LPR image in real time…" : "Procesando imagen LPR en tiempo real…");
+    setLprSubtitle("Procesando imagen LPR en tiempo real…");
     setStep("lpr");
 
-    try {
-      const plates = await getValidPlates();
-      const plate = plates[Math.floor(Math.random() * plates.length)] || DEFAULT_PLATES[0];
-      setScannedPlate(plate);
-      await wait(1000);
-      setLprSubtitle(lang === "en" ? `Plate verified: ${plate}` : `¡Matrícula Verificada: ${plate}!`);
+    let hasCandidates = true;
 
-      const ticket = (await checkInTicket({ plateNumber: plate, parkingLotId: DEFAULT_LOT_ID })) as TicketExt;
+    try {
+      const candidates = await getCandidatePlatesWithoutActiveTicket();
+      hasCandidates = candidates.length > 0;
+      const pool = hasCandidates ? candidates : [...DEFAULT_PLATES];
+
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      let chosenPlate = shuffled[0];
+      setScannedPlate(chosenPlate);
+      await wait(1000);
+      setLprSubtitle(`¡Matrícula Verificada: ${chosenPlate}!`);
+
+      let ticket: TicketExt | null = null;
+      let lastErr: unknown = null;
+
+      for (const candidatePlate of shuffled) {
+        chosenPlate = candidatePlate;
+        setScannedPlate(chosenPlate);
+        try {
+          ticket = (await checkInTicket({
+            plateNumber: candidatePlate,
+            parkingLotId: selectedLotId,
+          })) as TicketExt;
+          lastErr = null;
+          break;
+        } catch (err) {
+          if (isNoSpaceError(err)) {
+            throw new Error(NO_SPACE_IN_LOT_MSG);
+          }
+          if (isDuplicateError(err)) {
+            lastErr = err;
+            continue;
+          }
+          lastErr = err;
+          break;
+        }
+      }
+
+      if (!ticket) {
+        throw new Error(toFriendlyKioskError(lastErr, hasCandidates));
+      }
+
       await wait(900);
 
       openTicketThenGate({
-        plate: ticket.vehiclePlateNumber || ticket.plateNumber || plate,
+        plate: ticket.vehiclePlateNumber || ticket.plateNumber || chosenPlate,
         code: ticket.code,
         space: ticket.spot?.spaceNumber || ticket.spaceNumber || ticket.spotNumber || "N/A",
         entryTime: ticket.entranceAt,
@@ -289,7 +467,7 @@ export default function CustomerPanelPage() {
         isSubscription: false,
       });
     } catch (err) {
-      const msg = getErrMsg(err);
+      const msg = toFriendlyKioskError(err, hasCandidates);
       console.error("[Kiosk sin reserva]", err);
       setErrorMsg(msg);
       setLprSubtitle(msg);
@@ -340,9 +518,10 @@ export default function CustomerPanelPage() {
         return;
       }
 
+      const lotId = Number(res.parkingSpace?.floor?.lot?.id) || selectedLotId;
       const gate = await processGateEntry(
         plate || "AUTO",
-        DEFAULT_LOT_ID,
+        lotId,
         "MANUAL",
         res.qrCode ?? res.qr_code ?? reservationCode.trim(),
       );
@@ -358,20 +537,12 @@ export default function CustomerPanelPage() {
       });
       setReservationCode("");
     } catch (err) {
-      setErrorMsg(getErrMsg(err));
-      throw err;
+      const friendly = toFriendlyKioskError(err);
+      setErrorMsg(friendly);
+      throw new Error(friendly);
     } finally {
       setReservationLoading(false);
     }
-  };
-
-  const triggerIntercom = () => {
-    setSupportLoading(true);
-    setTimeout(() => {
-      setSupportLoading(false);
-      setSupportConnected(true);
-      setTimeout(() => setSupportConnected(false), 3000);
-    }, 1200);
   };
 
   return (
@@ -388,26 +559,16 @@ export default function CustomerPanelPage() {
         boxSizing: "border-box",
       }}
     >
-      <header className="kiosk-header" style={{ marginBottom: 0, padding: "6px 16px" }}>
-        <div className="kiosk-header-left">
-          <Title level={4} className="kiosk-title" style={{ margin: 0 }}>AUTOPARK</Title>
-          <Text type="secondary" className="kiosk-subtitle">
-            <EnvironmentOutlined /> Terminal Principal • Acceso Norte
-          </Text>
-        </div>
-
-        <Space size={14}>
-          <Button onClick={() => setLang((l) => (l === "es" ? "en" : "es"))} icon={<GlobalOutlined className="kiosk-lang-icon" />} className="kiosk-lang-btn">
-            {lang.toUpperCase()} <DownOutlined className="kiosk-lang-arrow" />
-          </Button>
-          <div className="kiosk-clock-container">
-            <div className="kiosk-clock-wrapper">
-              <span className="kiosk-date-text">{liveDate}</span>
-              <span className="kiosk-time-text">{liveTime}</span>
-            </div>
-          </div>
-        </Space>
-      </header>
+      <KioskHeader
+        lots={lots}
+        selectedLotId={selectedLotId}
+        currentLocationName={currentLocationName}
+        liveDate={liveDate}
+        liveTime={liveTime}
+        formatLotDisplayName={formatLotDisplayName}
+        onSelectLot={handleSelectLot}
+        onCycleLot={handleCycleLot}
+      />
 
       <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 2px", flexShrink: 0 }}>
         <Segmented
@@ -449,7 +610,7 @@ export default function CustomerPanelPage() {
           }}
         >
           {step === "initial" && entryType === "SIN_RESERVACION" && (
-            <KioskInitial onGetTicket={startTicketFlow} dict={dict} />
+            <KioskInitial onGetTicket={startTicketFlow} dict={KIOSK_DICT} />
           )}
 
           {step === "initial" && entryType === "CON_RESERVACION" && (
@@ -470,7 +631,7 @@ export default function CustomerPanelPage() {
           )}
 
           {step === "lpr" && (
-            <KioskScanner key={scannedPlate} lprSubtitle={lprSubtitle} detectedPlate={scannedPlate} dict={dict} />
+            <KioskScanner key={scannedPlate} lprSubtitle={lprSubtitle} detectedPlate={scannedPlate} dict={KIOSK_DICT} />
           )}
 
           {step === "ticket" && (
@@ -482,11 +643,11 @@ export default function CustomerPanelPage() {
               assignedSpaceVal={assignedSpaceVal}
               rateVal={ticketRateVal}
               isSubscription={isSubscriptionTicket}
-              dict={dict}
+              dict={KIOSK_DICT}
             />
           )}
 
-          {step === "open" && <KioskSuccess countdown={countdown} dict={dict} />}
+          {step === "open" && <KioskSuccess countdown={countdown} dict={KIOSK_DICT} />}
 
           {errorMsg && (
             <Text type="danger" style={{ fontSize: 12, marginTop: 6 }}>
@@ -495,25 +656,6 @@ export default function CustomerPanelPage() {
           )}
         </AreaErrorBoundary>
       </main>
-
-      <footer className="kiosk-footer" style={{ marginTop: 0, padding: "6px 16px" }}>
-        <Space size={12}>
-          <div className="kiosk-footer-icon-box"><CustomerServiceOutlined /></div>
-          <div>
-            <Text strong className="kiosk-footer-title">{dict.needHelp}</Text>
-            <Text type="secondary" className="kiosk-footer-subtitle">{dict.pressSupport}</Text>
-          </div>
-        </Space>
-
-        <Button
-          type="primary"
-          onClick={triggerIntercom}
-          icon={supportLoading ? <LoadingOutlined /> : supportConnected ? <CheckCircleOutlined className="kiosk-check-icon" /> : <PhoneOutlined />}
-          className="kiosk-support-btn"
-        >
-          {supportConnected ? dict.connected : supportLoading ? dict.calling : dict.assistance}
-        </Button>
-      </footer>
     </div>
   );
 }

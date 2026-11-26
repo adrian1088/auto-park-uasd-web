@@ -1,9 +1,9 @@
 "use client";
 
-import { Alert, Button, Popconfirm, Space, Table, Tag, message } from "antd";
+import { Alert, Button, Table, Tag, message } from "antd";
 import type { TableProps } from "antd";
 import { useEffect, useState } from "react";
-import { deletePayment, getPaymentsPaginated } from "@/app/lib/api/payments";
+import { getPaymentsPaginated } from "@/app/lib/api/payments";
 import type {
   Payment,
   PaymentFilters,
@@ -32,7 +32,7 @@ function resolvePaymentOrigin(payment: Payment): {
     if (payment.originType === "SUBSCRIPTION") {
       return {
         kind: "SUBSCRIPTION",
-        text: payment.originLabel || "Renovación de Suscripción",
+        text: payment.originLabel || "Suscripción",
       };
     }
     if (payment.originType === "RESERVATION") {
@@ -52,7 +52,7 @@ function resolvePaymentOrigin(payment: Payment): {
   }
 
   if (!payment.ticket) {
-    return { kind: "SUBSCRIPTION", text: "Renovación de Suscripción" };
+    return { kind: "SUBSCRIPTION", text: "Suscripción" };
   }
   if (payment.ticket.reservationId != null) {
     return {
@@ -73,13 +73,12 @@ function resolvePaymentOrigin(payment: Payment): {
 export type DataTablePaymentProps = {
   filters: PaymentFilters;
   reloadKey?: number;
-  onEdit: (id: number) => Promise<void>;
+  onEdit?: (id: number) => Promise<void>;
 };
 
 const DataTablePayment = ({
   filters,
   reloadKey = 0,
-  onEdit,
 }: DataTablePaymentProps) => {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [total, setTotal] = useState(0);
@@ -88,9 +87,7 @@ const DataTablePayment = ({
   const [localReload, setLocalReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [messageApi, contextHolder] = message.useMessage();
+  const [, contextHolder] = message.useMessage();
 
   const [prevFilters, setPrevFilters] = useState(filters);
   if (prevFilters !== filters) {
@@ -126,36 +123,11 @@ const DataTablePayment = ({
     };
   }, [filters, page, pageSize, reloadKey, localReload]);
 
-  const handleEdit = async (id: number) => {
-    setEditingId(id);
-    try {
-      await onEdit(id);
-    } finally {
-      setEditingId(null);
-    }
-  };
-
-  const handleDelete = async (payment: Payment) => {
-    setDeletingId(payment.id);
-    try {
-      await deletePayment(payment.id);
-      messageApi.success("Pago eliminado correctamente.");
-      if (page > 1 && payments.length === 1) {
-        setPage(page - 1);
-      } else {
-        setLocalReload((key) => key + 1);
-      }
-    } catch (error) {
-      messageApi.error(`No se pudo eliminar el pago: ${getErrorMessage(error)}`);
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   const columns: TableProps<Payment>["columns"] = [
     {
       title: <span style={{ fontSize: "12.5px" }}>Origen / Referencia</span>,
       key: "origin",
+      width: "30%",
       render: (_value, payment) => {
         const { kind, text } = resolvePaymentOrigin(payment);
         const color =
@@ -168,7 +140,7 @@ const DataTablePayment = ({
         return (
           <Tag
             color={color}
-            style={{ fontSize: "12px", padding: "1px 8px", borderRadius: "6px" }}
+            style={{ fontSize: "12px", padding: "2px 10px", borderRadius: "6px" }}
           >
             {text}
           </Tag>
@@ -179,6 +151,7 @@ const DataTablePayment = ({
       title: <span style={{ fontSize: "12.5px" }}>Monto</span>,
       dataIndex: "amount",
       key: "amount",
+      width: "20%",
       render: (val) => (
         <span style={{ fontWeight: 600, color: "#3f8600", fontSize: "12.5px" }}>
           {formatMoney(val)}
@@ -189,6 +162,7 @@ const DataTablePayment = ({
       title: <span style={{ fontSize: "12.5px" }}>Método de Pago</span>,
       dataIndex: "method",
       key: "method",
+      width: "25%",
       render: (method: PaymentMethod) => (
         <span style={{ fontSize: "12.5px" }}>
           {paymentMethodLabels[method] || method}
@@ -199,45 +173,9 @@ const DataTablePayment = ({
       title: <span style={{ fontSize: "12.5px" }}>Fecha de Registro</span>,
       dataIndex: "date",
       key: "date",
+      width: "25%",
       render: (val) => (
         <span style={{ fontSize: "12.5px" }}>{formatDateTime(val)}</span>
-      ),
-    },
-    {
-      title: <span style={{ fontSize: "12.5px" }}>Acciones</span>,
-      key: "actions",
-      render: (_value, payment) => (
-        <Space size={8}>
-          <Button
-            type="link"
-            size="small"
-            style={{ fontSize: "12.5px", paddingInline: 4 }}
-            loading={editingId === payment.id}
-            disabled={editingId !== null}
-            onClick={() => void handleEdit(payment.id)}
-          >
-            Auditar
-          </Button>
-          <Popconfirm
-            title="Eliminar registro financiero"
-            description="¿Seguro que deseas eliminar esta transacción?"
-            okText="Eliminar"
-            cancelText="Cancelar"
-            okButtonProps={{ danger: true, loading: deletingId === payment.id }}
-            onConfirm={() => void handleDelete(payment)}
-          >
-            <Button
-              type="link"
-              size="small"
-              danger
-              style={{ fontSize: "12.5px", paddingInline: 4 }}
-              loading={deletingId === payment.id}
-              disabled={deletingId !== null}
-            >
-              Eliminar
-            </Button>
-          </Popconfirm>
-        </Space>
       ),
     },
   ];

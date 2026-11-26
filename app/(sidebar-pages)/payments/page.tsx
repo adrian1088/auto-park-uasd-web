@@ -171,19 +171,16 @@ const PaymentsPage = () => {
   return (
     <Flex vertical gap={14} style={{ fontSize: "13px" }}>
       {contextHolder}
-
       <Flex vertical gap={10} align="flex-start">
         <HeaderPage
-          title="Gestión de Caja y Analítica Financiera"
-          description="Control de cobros de tickets, ingresos por suscripciones y reportes de rendimiento por periodos (Semanal, Mensual, Semestral y Anual)."
-        />
+          title="Gestión de Caja y Analítica Financiera"/>
         <Flex gap={8} wrap="wrap" align="center" justify="flex-start">
           <Button
             icon={<ReloadOutlined />}
             onClick={() => setReloadKey((k) => k + 1)}
             style={{ borderRadius: "6px", fontSize: "13px" }}
           >
-            Refrescar Vista
+            Actualizar
           </Button>
           <Button
             type="primary"
@@ -199,7 +196,7 @@ const PaymentsPage = () => {
           </Button>
         </Flex>
       </Flex>
-
+<br />
       <Row gutter={[12, 12]}>
         <Col xs={24} sm={12} md={8}>
           <Card
