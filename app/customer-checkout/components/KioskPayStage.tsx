@@ -1,7 +1,15 @@
 "use client";
 
 import React from "react";
-import { Alert, Button, Descriptions, Divider, Flex, Statistic, Typography } from "antd";
+import {
+  Alert,
+  Button,
+  Descriptions,
+  Divider,
+  Flex,
+  Statistic,
+  Typography,
+} from "antd";
 import {
   CheckCircleFilled,
   CreditCardOutlined,
@@ -30,7 +38,11 @@ interface KioskPayStageProps {
   formatDateTime: (d: string | null | undefined) => string;
   formatMoney: (n: number) => string;
   currentLocationName: string;
-  paymentOptions: Array<{ value: PaymentMethod; label: string; simHint: string }>;
+  paymentOptions: Array<{
+    value: PaymentMethod;
+    label: string;
+    simHint: string;
+  }>;
   paymentIconMap: Record<string, React.ReactNode>;
   monoFont: string;
 }
@@ -58,7 +70,10 @@ export function KioskPayStage({
   return (
     <Flex vertical gap={12}>
       <Flex vertical gap={1}>
-        <Title level={4} style={{ margin: 0, color: "#0f172a", fontWeight: 700, fontSize: 18 }}>
+        <Title
+          level={4}
+          style={{ margin: 0, color: "#0f172a", fontWeight: 700, fontSize: 18 }}
+        >
           {isSubFlow
             ? "Validación de Salida por Suscripción"
             : "Resumen de Estadía y Liquidación"}
@@ -109,12 +124,20 @@ export function KioskPayStage({
           {
             key: "entry",
             label: isSubFlow ? "Vigencia / Inicio" : "Hora de Entrada",
-            children: <Text strong style={{ fontSize: 12 }}>{formatDateTime(selectedTicket.entranceAt)}</Text>,
+            children: (
+              <Text strong style={{ fontSize: 12 }}>
+                {formatDateTime(selectedTicket.entranceAt)}
+              </Text>
+            ),
           },
           {
             key: "lot",
             label: "Localidad",
-            children: <Text strong style={{ fontSize: 12 }}>{currentLocationName}</Text>,
+            children: (
+              <Text strong style={{ fontSize: 12 }}>
+                {currentLocationName}
+              </Text>
+            ),
           },
         ]}
       />
@@ -164,19 +187,43 @@ export function KioskPayStage({
 
               <Flex gap={20} wrap="wrap">
                 <Statistic
-                  title={<span style={{ color: "#94a3b8", fontSize: 10.5 }}>Tiempo</span>}
+                  title={
+                    <span style={{ color: "#94a3b8", fontSize: 10.5 }}>
+                      Tiempo
+                    </span>
+                  }
                   value={`${quote.elapsedMinutes} min`}
-                  valueStyle={{ color: "#ffffff", fontSize: 13.5, fontWeight: 700 }}
+                  valueStyle={{
+                    color: "#ffffff",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                  }}
                 />
                 <Statistic
-                  title={<span style={{ color: "#94a3b8", fontSize: 10.5 }}>Horas cobrables</span>}
+                  title={
+                    <span style={{ color: "#94a3b8", fontSize: 10.5 }}>
+                      Horas cobrables
+                    </span>
+                  }
                   value={`${quote.chargedHours} h`}
-                  valueStyle={{ color: "#ffffff", fontSize: 13.5, fontWeight: 700 }}
+                  valueStyle={{
+                    color: "#ffffff",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                  }}
                 />
                 <Statistic
-                  title={<span style={{ color: "#94a3b8", fontSize: 10.5 }}>Tarifa / hora</span>}
+                  title={
+                    <span style={{ color: "#94a3b8", fontSize: 10.5 }}>
+                      Tarifa / hora
+                    </span>
+                  }
                   value={formatMoney(Number(quote.hourlyRate))}
-                  valueStyle={{ color: "#ffffff", fontSize: 13.5, fontWeight: 700 }}
+                  valueStyle={{
+                    color: "#ffffff",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                  }}
                 />
               </Flex>
             </Flex>
@@ -258,16 +305,29 @@ export function KioskPayStage({
                     opacity: isDisabled ? 0.6 : 1,
                     borderRadius: 10,
                     padding: "8px 11px",
-                    border: isSelected ? "2px solid #1e3a8a" : "1px solid #cbd5e1",
+                    border: isSelected
+                      ? "2px solid #1e3a8a"
+                      : "1px solid #cbd5e1",
                     background: isSelected ? "#eff6ff" : "#ffffff",
                   }}
                 >
-                  <Flex justify="space-between" align="center" style={{ marginBottom: 2 }}>
-                    <span style={{ color: isSelected ? "#1e3a8a" : "#475569", fontSize: 14 }}>
+                  <Flex
+                    justify="space-between"
+                    align="center"
+                    style={{ marginBottom: 2 }}
+                  >
+                    <span
+                      style={{
+                        color: isSelected ? "#1e3a8a" : "#475569",
+                        fontSize: 14,
+                      }}
+                    >
                       {paymentIconMap[opt.value] || <CreditCardOutlined />}
                     </span>
                     {isSelected && (
-                      <CheckCircleFilled style={{ color: "#1e3a8a", fontSize: 13 }} />
+                      <CheckCircleFilled
+                        style={{ color: "#1e3a8a", fontSize: 13 }}
+                      />
                     )}
                   </Flex>
                   <Text
@@ -282,7 +342,12 @@ export function KioskPayStage({
                   </Text>
                   <Text
                     type="secondary"
-                    style={{ fontSize: 10, lineHeight: 1.25, display: "block", marginTop: 1 }}
+                    style={{
+                      fontSize: 10,
+                      lineHeight: 1.25,
+                      display: "block",
+                      marginTop: 1,
+                    }}
                   >
                     {opt.simHint}
                   </Text>
@@ -308,6 +373,7 @@ export function KioskPayStage({
 
       <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
         <Button
+          size="large"
           onClick={resetToScan}
           disabled={simulatingPayment}
           style={{ borderRadius: 8, height: 36 }}
@@ -315,21 +381,12 @@ export function KioskPayStage({
           Regresar
         </Button>
         <Button
+          size="large"
           type="primary"
           icon={<DollarOutlined />}
           loading={simulatingPayment || (!isSubFlow && loadingQuote)}
           disabled={!isSubFlow && (!quote || Boolean(quoteError))}
           onClick={() => void handleSimulatePaymentAndCheckout()}
-          style={{
-            background: "#1e3a8a",
-            borderColor: "#1e3a8a",
-            borderRadius: 8,
-            fontWeight: 700,
-            paddingInline: 20,
-            height: 38,
-            fontSize: 13,
-            boxShadow: "0 4px 12px rgba(30, 58, 138, 0.22)",
-          }}
         >
           {isSubFlow
             ? "Confirmar Salida"

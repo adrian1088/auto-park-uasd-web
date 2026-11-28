@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Card, Col, List, Row, Space, Tag, Typography } from "antd";
+import { Card, Col, Listy, Row, Space, Tag, Typography } from "antd";
 import {
   CarOutlined,
   ClockCircleOutlined,
@@ -66,11 +66,16 @@ export function RecentActivityCard({
           styles={{ body: { padding: "6px 14px", height: "100%", display: "flex", flexDirection: "column" } }}
         >
           <div style={LIST_SCROLL_STYLE}>
-            <List
-              size="small"
-              dataSource={tickets}
-              locale={{ emptyText: "No hay tickets para mostrar." }}
-              renderItem={(ticket) => {
+            {tickets.length === 0 ? (
+              <Text type="secondary" style={{ display: "block", textAlign: "center", padding: "12px 0" }}>
+                No hay tickets para mostrar.
+              </Text>
+            ) : (
+              <Listy<Ticket>
+                virtual={false}
+                items={tickets}
+                rowKey={(ticket) => ticket.id}
+                itemRender={(ticket) => {
                 const plate =
                   ticket.vehiclePlateNumber ||
                   ticket.plateNumber ||
@@ -86,7 +91,7 @@ export function RecentActivityCard({
                 };
 
                 return (
-                  <List.Item
+                  <div
                     style={{
                       padding: "6px 0",
                       display: "flex",
@@ -160,10 +165,11 @@ export function RecentActivityCard({
                     >
                       {statusMeta.label}
                     </Tag>
-                  </List.Item>
+                  </div>
                 );
               }}
-            />
+              />
+            )}
           </div>
         </Card>
       </Col>
@@ -182,11 +188,16 @@ export function RecentActivityCard({
           styles={{ body: { padding: "6px 14px", height: "100%", display: "flex", flexDirection: "column" } }}
         >
           <div style={LIST_SCROLL_STYLE}>
-            <List
-              size="small"
-              dataSource={payments}
-              locale={{ emptyText: "No hay cobros en el período seleccionado." }}
-              renderItem={(payment) => {
+            {payments.length === 0 ? (
+              <Text type="secondary" style={{ display: "block", textAlign: "center", padding: "12px 0" }}>
+                No hay cobros en el período seleccionado.
+              </Text>
+            ) : (
+              <Listy<Payment>
+                virtual={false}
+                items={payments}
+                rowKey={(payment) => payment.id}
+                itemRender={(payment) => {
                 const spaceNumber =
                   payment.ticket?.spaceNumber || payment.ticket?.spot?.spaceNumber;
                 const isTicket = Boolean(payment.ticket);
@@ -199,7 +210,7 @@ export function RecentActivityCard({
                     : "Suscripción");
 
                 return (
-                  <List.Item
+                  <div
                     style={{
                       padding: "6px 0",
                       display: "flex",
@@ -245,10 +256,11 @@ export function RecentActivityCard({
                     >
                       {formatMoney(Number(payment.amount || 0))}
                     </Text>
-                  </List.Item>
+                  </div>
                 );
               }}
-            />
+              />
+            )}
           </div>
         </Card>
       </Col>

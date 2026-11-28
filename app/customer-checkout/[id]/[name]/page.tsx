@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Card, Steps, message } from "antd";
+import { Card, Flex, Steps, Typography, message } from "antd";
 import QRCode from "qrcode";
 import {
   checkOutTicket,
@@ -19,19 +19,22 @@ import type { PaymentMethod } from "@/app/lib/api/payments";
 import { getParkingLots, type ParkingLot } from "@/app/lib/api/lots";
 import { formatDateTime, formatMoney } from "@/app/lib/utils/format";
 
-// Importación de los componentes modulares y el Header
-import { KioskHeader } from "./components/KioskHeader";
-import { KioskScanStage } from "./components/KioskScanStage";
-import { KioskPayStage } from "./components/KioskPayStage";
-import { KioskReceiptStage } from "./components/KioskReceiptStage";
-import { KioskOpenStage } from "./components/KioskOpenStage";
+import { KioskScanStage } from "../../components/KioskScanStage";
+import { KioskPayStage } from "../../components/KioskPayStage";
+import { KioskReceiptStage } from "../../components/KioskReceiptStage";
+import { KioskOpenStage } from "../../components/KioskOpenStage";
 
 import {
   CreditCardOutlined,
+  EnvironmentOutlined,
   GlobalOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
+import { getErrorMessage } from "../../../lib/utils";
+import { AppLogo } from "../../../components/AppLogo";
+import { useParams } from "next/navigation";
 
+const { Title, Text } = Typography;
 const DEFAULT_LOT_ID = 3;
 
 const PAYMENT_OPTIONS: Array<{
@@ -90,20 +93,6 @@ const formatLotDisplayName = (rawName?: string | null): string => {
     .join(" ");
 };
 
-const getErrorMessage = (error: unknown): string => {
-  if (!error) return "Ocurrió un error inesperado.";
-  if (typeof error === "string") return error;
-  if (error instanceof Error) return error.message;
-  const errObj = error as {
-    message?: unknown;
-    body?: { message?: unknown };
-    data?: { message?: unknown };
-  };
-  const raw =
-    errObj.body?.message ?? errObj.data?.message ?? errObj.message ?? error;
-  return Array.isArray(raw) ? raw.join(", ") : String(raw);
-};
-
 const extractQrCodeValue = (rawInput: string): string => {
   const trimmed = rawInput.trim();
   if (!trimmed) return "";
@@ -136,8 +125,12 @@ const isSubscriptionTicket = (ticket: Ticket | null): boolean => {
     code.includes("SUB-QR") ||
     (!ticket.reservation &&
       !ticket.payment &&
-      Number(ticket.rateAmount ?? ticket.rate_amount ?? ticket.rate?.amount ?? 0) === 0 &&
-      Boolean(ticket.parkingSpaceId || ticket.spot?.spaceNumber || ticket.spaceNumber))
+      Number(
+        ticket.rateAmount ?? ticket.rate_amount ?? ticket.rate?.amount ?? 0,
+      ) === 0 &&
+      Boolean(
+        ticket.parkingSpaceId || ticket.spot?.spaceNumber || ticket.spaceNumber,
+      ))
   );
 };
 
@@ -183,10 +176,16 @@ export default function CustomerCheckOutPage() {
   const [paidAmount, setPaidAmount] = useState<number>(0);
 
   const [countdown, setCountdown] = useState(6);
+  const [liveTime, setLiveTime] = useState("");
+  const [liveDate, setLiveDate] = useState("");
 
   const receiptQrRef = useRef<HTMLCanvasElement | null>(null);
   const gateTimerRef = useRef<NodeJS.Timeout | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const { id, name } = useParams<{ id: string; name: string }>();
+  const parkingLotId = Number(id);
+  const parkingLotName = decodeURIComponent(name);
 
   const clearGateTimers = () => {
     if (gateTimerRef.current) clearTimeout(gateTimerRef.current);
@@ -194,6 +193,31 @@ export default function CustomerCheckOutPage() {
     gateTimerRef.current = null;
     countdownTimerRef.current = null;
   };
+
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setLiveTime(
+        now.toLocaleTimeString("es-DO", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }),
+      );
+      setLiveDate(
+        now.toLocaleDateString("es-DO", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+      );
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -303,41 +327,38 @@ export default function CustomerCheckOutPage() {
     return () => cancelAnimationFrame(frame);
   }, [stage, completedTicket, paidAmount, isSubFlow]);
 
-  const openTicketForCheckout = useCallback(
-    async (ticket: Ticket) => {
-      clearGateTimers();
-      setLookupError(null);
-      setQuoteError(null);
-      setPaymentSimStatus(null);
-      setCompletedTicket(null);
-      setSelectedTicket(ticket);
-      setQuote(null);
+  const openTicketForCheckout = useCallback(async (ticket: Ticket) => {
+    clearGateTimers();
+    setLookupError(null);
+    setQuoteError(null);
+    setPaymentSimStatus(null);
+    setCompletedTicket(null);
+    setSelectedTicket(ticket);
+    setQuote(null);
 
-      const subDetected = isSubscriptionTicket(ticket);
-      setIsSubFlow(subDetected);
+    const subDetected = isSubscriptionTicket(ticket);
+    setIsSubFlow(subDetected);
 
-      if (subDetected) {
-        setLoadingQuote(false);
-        setPaidAmount(0);
-        setStage("pay");
-        return;
-      }
-
-      setLoadingQuote(true);
+    if (subDetected) {
+      setLoadingQuote(false);
+      setPaidAmount(0);
       setStage("pay");
+      return;
+    }
 
-      try {
-        const quoteData = await getCheckoutQuote(ticket.id);
-        setQuote(quoteData);
-        setPaidAmount(Number(quoteData.amount ?? 0));
-      } catch (err: unknown) {
-        setQuoteError(getErrorMessage(err));
-      } finally {
-        setLoadingQuote(false);
-      }
-    },
-    [],
-  );
+    setLoadingQuote(true);
+    setStage("pay");
+
+    try {
+      const quoteData = await getCheckoutQuote(ticket.id);
+      setQuote(quoteData);
+      setPaidAmount(Number(quoteData.amount ?? 0));
+    } catch (err: unknown) {
+      setQuoteError(getErrorMessage(err));
+    } finally {
+      setLoadingQuote(false);
+    }
+  }, []);
 
   const handleScanOrSearch = async (overrideValue?: string) => {
     const sourceText = overrideValue ?? qrInput;
@@ -360,7 +381,10 @@ export default function CustomerCheckOutPage() {
       setActiveTickets(list);
 
       const matched = list.find((t) => {
-        const codeMatch = String(t.code ?? "").trim().toUpperCase() === normalized;
+        const codeMatch =
+          String(t.code ?? "")
+            .trim()
+            .toUpperCase() === normalized;
         const plateMatch = ticketPlate(t).trim().toUpperCase() === normalized;
         const idMatch = String(t.id) === normalized.replace(/^#/, "");
         return codeMatch || plateMatch || idMatch;
@@ -375,14 +399,17 @@ export default function CustomerCheckOutPage() {
         const allSubs = await SubscriptionsService.findAll();
         const foundSub = allSubs.find((s) => {
           const plates = String(s.plateNumbers ?? "").toUpperCase();
-          return normalized.includes(String(s.id)) || plates.includes(normalized);
+          return (
+            normalized.includes(String(s.id)) || plates.includes(normalized)
+          );
         });
 
         const subTicket: Ticket = {
           id: foundSub?.id ?? 0,
           code: normalized,
           vehiclePlateNumber:
-            foundSub?.plateNumbers?.split(",")[0]?.trim().toUpperCase() || "SUBSCRIPCIÓN",
+            foundSub?.plateNumbers?.split(",")[0]?.trim().toUpperCase() ||
+            "SUBSCRIPCIÓN",
           spaceNumber: foundSub?.parkingSpace?.spaceNumber || "ASIGNADO",
           entranceAt: foundSub?.startDate || new Date().toISOString(),
           exitAt: null,
@@ -398,7 +425,8 @@ export default function CustomerCheckOutPage() {
         const resTicket: Ticket = {
           id: Number(res.id ?? 0),
           code: String(res.qrCode ?? normalized),
-          vehiclePlateNumber: String(res.vehiclePlateNumber ?? "").toUpperCase() || "RESERVA",
+          vehiclePlateNumber:
+            String(res.vehiclePlateNumber ?? "").toUpperCase() || "RESERVA",
           spaceNumber: String(res.parkingSpace?.spaceNumber ?? "ASIGNADO"),
           entranceAt: res.startTime || new Date().toISOString(),
           exitAt: null,
@@ -467,7 +495,10 @@ export default function CustomerCheckOutPage() {
 
       setPaymentSimStatus("Registrando salida y transacción...");
       const finalAmount = Number(quote?.amount ?? 0);
-      const updatedTicket = await checkOutTicket(selectedTicket.id, paymentMethod);
+      const updatedTicket = await checkOutTicket(
+        selectedTicket.id,
+        paymentMethod,
+      );
 
       setPaidAmount(finalAmount);
       setCompletedTicket(updatedTicket);
@@ -496,19 +527,35 @@ export default function CustomerCheckOutPage() {
   const exitDateValue = completedTicket?.exitAt || new Date().toISOString();
 
   return (
-    <div
+    <Flex
+      className="kiosk-container"
       style={{
-        minHeight: "100dvh",
-        background:
-          "linear-gradient(180deg, #ffffff 0%, #f8fafc 35%, #eef2ff 70%, #e2e8f0 100%)",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        paddingTop: 76,
-        boxSizing: "border-box",
+        height: "100dvh",
+        maxHeight: "100vh",
+        overflow: "visible",
       }}
+      vertical={true}
     >
-      <style>{`
+      <Flex
+        vertical
+        align="center"
+        justify="center"
+        flex="1"
+        style={{ padding: 40 }}
+      >
+        <AppLogo style={{ marginBottom: 20 }} />
+        <Flex
+          vertical
+          align="center"
+          justify="center"
+          style={{ marginBottom: 20 }}
+        >
+          <Title style={{ color: "#1677ff" }} level={3}>
+            <EnvironmentOutlined /> {parkingLotName ?? "Nombre de la localidad"}
+          </Title>
+        </Flex>
+
+        <style>{`
         .ant-modal-wrap {
           padding-top: 76px !important;
         }
@@ -537,133 +584,145 @@ export default function CustomerCheckOutPage() {
         }
       `}</style>
 
-      {contextHolder}
+        {contextHolder}
 
-      {/* Header flotante / fijo */}
-      <KioskHeader selectedLotId={selectedLotId} setSelectedLotId={setSelectedLotId} />
-
-      {/* Contenedor central */}
-      <div style={{ width: "100%", maxWidth: 960, padding: "20px 20px 40px", boxSizing: "border-box" }}>
-        <Card
-          styles={{ body: { padding: 0 } }}
+        {/* Contenedor central */}
+        <div
           style={{
             width: "100%",
-            borderRadius: 20,
-            overflow: "hidden",
-            border: "1px solid #cbd5e1",
-            boxShadow:
-              "0 20px 45px -12px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04)",
-            background: "#ffffff",
-            position: "relative",
+            maxWidth: 960,
+            padding: "20px 20px 40px",
+            boxSizing: "border-box",
           }}
         >
-          {/* Franja azul superior en la tarjeta general */}
-          <div
+          <Card
+            styles={{ body: { padding: 0 } }}
             style={{
-              position: "absolute",
-              inset: "0 0 auto",
-              height: 7,
-              background: "#0ea5e9",
-              zIndex: 10,
-            }}
-          />
-
-          <div
-            style={{
-              background: "#f8fafc",
-              borderBottom: "1px solid #e2e8f0",
-              padding: "18px 32px",
+              width: "100%",
+              borderRadius: 20,
+              overflow: "hidden",
+              border: "1px solid #cbd5e1",
+              boxShadow:
+                "0 20px 45px -12px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04)",
+              background: "#ffffff",
+              position: "relative",
             }}
           >
-            <Steps
-              size="small"
-              current={STAGE_STEP_INDEX[stage]}
-              items={[
-                { title: "Escanear Ticket" },
-                { title: isSubFlow ? "Validar Pase" : "Pago y Liquidación" },
-                { title: "Comprobante" },
-                { title: "Apertura" },
-              ]}
+            {/* Franja azul superior en la tarjeta general */}
+            <div
+              style={{
+                position: "absolute",
+                inset: "0 0 auto",
+                height: 7,
+                background: "#0ea5e9",
+                zIndex: 10,
+              }}
             />
-          </div>
 
-          <div style={{ padding: "32px 36px 36px" }}>
-            {stage === "scan" && (
-              <KioskScanStage
-                qrInput={qrInput}
-                setQrInput={setQrInput}
-                lookupError={lookupError}
-                setLookupError={setLookupError}
-                searchingTicket={searchingTicket}
-                handleScanOrSearch={handleScanOrSearch}
-                activeTickets={activeTickets}
-                loadActiveTickets={loadActiveTickets}
-                loadingActiveList={loadingActiveList}
-                openTicketForCheckout={openTicketForCheckout}
-                ticketPlate={ticketPlate}
-                monoFont={MONO_FONT}
+            <div
+              style={{
+                background: "#f8fafc",
+                borderBottom: "1px solid #e2e8f0",
+                padding: "18px 32px",
+              }}
+            >
+              <Steps
+                size="small"
+                current={STAGE_STEP_INDEX[stage]}
+                items={[
+                  { title: "Escanear Ticket" },
+                  { title: isSubFlow ? "Validar Pase" : "Pago y Liquidación" },
+                  { title: "Comprobante" },
+                  { title: "Apertura" },
+                ]}
               />
-            )}
+            </div>
 
-            {stage === "pay" && selectedTicket && (
-              <KioskPayStage
-                selectedTicket={selectedTicket}
-                isSubFlow={isSubFlow}
-                quote={quote}
-                loadingQuote={loadingQuote}
-                quoteError={quoteError}
-                paymentMethod={paymentMethod}
-                setPaymentMethod={setPaymentMethod}
-                simulatingPayment={simulatingPayment}
-                paymentSimStatus={paymentSimStatus}
-                handleSimulatePaymentAndCheckout={handleSimulatePaymentAndCheckout}
-                resetToScan={resetToScan}
-                ticketPlate={ticketPlate}
-                ticketSpace={ticketSpace}
-                formatDateTime={formatDateTime}
-                formatMoney={formatMoney}
-                currentLocationName={currentLocationName}
-                paymentOptions={PAYMENT_OPTIONS}
-                paymentIconMap={PAYMENT_ICON_MAP}
-                monoFont={MONO_FONT}
-              />
-            )}
+            <div style={{ padding: "32px 36px 36px" }}>
+              {stage === "scan" && (
+                <KioskScanStage
+                  qrInput={qrInput}
+                  setQrInput={setQrInput}
+                  lookupError={lookupError}
+                  setLookupError={setLookupError}
+                  searchingTicket={searchingTicket}
+                  handleScanOrSearch={handleScanOrSearch}
+                  activeTickets={activeTickets}
+                  loadActiveTickets={loadActiveTickets}
+                  loadingActiveList={loadingActiveList}
+                  openTicketForCheckout={openTicketForCheckout}
+                  ticketPlate={ticketPlate}
+                  monoFont={MONO_FONT}
+                />
+              )}
 
-            {stage === "receipt" && completedTicket && (
-              <KioskReceiptStage
-                completedTicket={completedTicket}
-                isSubFlow={isSubFlow}
-                currentLocationName={currentLocationName}
-                ticketPlate={ticketPlate}
-                ticketSpace={ticketSpace}
-                formatDateTime={formatDateTime}
-                exitDateValue={exitDateValue}
-                quote={quote}
-                paymentMethod={paymentMethod}
-                paymentOptions={PAYMENT_OPTIONS}
-                formatMoney={formatMoney}
-                paidAmount={paidAmount}
-                receiptQrRef={receiptQrRef}
-                clearGateTimers={clearGateTimers}
-                setCountdown={setCountdown}
-                setStage={setStage}
-                monoFont={MONO_FONT}
-              />
-            )}
+              {stage === "pay" && selectedTicket && (
+                <KioskPayStage
+                  selectedTicket={selectedTicket}
+                  isSubFlow={isSubFlow}
+                  quote={quote}
+                  loadingQuote={loadingQuote}
+                  quoteError={quoteError}
+                  paymentMethod={paymentMethod}
+                  setPaymentMethod={setPaymentMethod}
+                  simulatingPayment={simulatingPayment}
+                  paymentSimStatus={paymentSimStatus}
+                  handleSimulatePaymentAndCheckout={
+                    handleSimulatePaymentAndCheckout
+                  }
+                  resetToScan={resetToScan}
+                  ticketPlate={ticketPlate}
+                  ticketSpace={ticketSpace}
+                  formatDateTime={formatDateTime}
+                  formatMoney={formatMoney}
+                  currentLocationName={currentLocationName}
+                  paymentOptions={PAYMENT_OPTIONS}
+                  paymentIconMap={PAYMENT_ICON_MAP}
+                  monoFont={MONO_FONT}
+                />
+              )}
 
-            {stage === "open" && (
-              <KioskOpenStage
-                isSubFlow={isSubFlow}
-                paidAmount={paidAmount}
-                countdown={countdown}
-                formatMoney={formatMoney}
-                resetToScan={resetToScan}
-                loadActiveTickets={loadActiveTickets}
-              />
-            )}
-          </div>
-        </Card>
-      </div>
-    </div>
+              {stage === "receipt" && completedTicket && (
+                <KioskReceiptStage
+                  completedTicket={completedTicket}
+                  isSubFlow={isSubFlow}
+                  currentLocationName={currentLocationName}
+                  ticketPlate={ticketPlate}
+                  ticketSpace={ticketSpace}
+                  formatDateTime={formatDateTime}
+                  exitDateValue={exitDateValue}
+                  quote={quote}
+                  paymentMethod={paymentMethod}
+                  paymentOptions={PAYMENT_OPTIONS}
+                  formatMoney={formatMoney}
+                  paidAmount={paidAmount}
+                  receiptQrRef={receiptQrRef}
+                  clearGateTimers={clearGateTimers}
+                  setCountdown={setCountdown}
+                  setStage={setStage}
+                  monoFont={MONO_FONT}
+                />
+              )}
+
+              {stage === "open" && (
+                <KioskOpenStage
+                  isSubFlow={isSubFlow}
+                  paidAmount={paidAmount}
+                  countdown={countdown}
+                  formatMoney={formatMoney}
+                  resetToScan={resetToScan}
+                  loadActiveTickets={loadActiveTickets}
+                />
+              )}
+            </div>
+          </Card>
+        </div>
+        <Flex align="center" justify="center" gap={6} style={{ marginTop: 40 }}>
+          <Text type="secondary">
+            {liveDate} {liveTime}
+          </Text>
+        </Flex>
+      </Flex>
+    </Flex>
   );
 }

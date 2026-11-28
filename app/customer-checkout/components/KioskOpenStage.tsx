@@ -67,21 +67,13 @@ export function KioskOpenStage({
         }
         extra={[
           <Button
+            size="large"
             key="finish-now"
-            type="primary"
+            variant="solid"
+            color="green"
             onClick={() => {
               resetToScan();
               void loadActiveTickets();
-            }}
-            style={{
-              background: "#15803d",
-              borderColor: "#15803d",
-              borderRadius: 8,
-              fontWeight: 600,
-              paddingInline: 20,
-              height: 34,
-              fontSize: 12.5,
-              marginTop: 4,
             }}
           >
             Finalizar ahora

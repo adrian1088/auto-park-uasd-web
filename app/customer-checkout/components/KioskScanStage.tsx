@@ -122,7 +122,7 @@ export function KioskScanStage({
               </Text>
             </Flex>
 
-            <Flex gap={10} wrap="wrap">
+            <Flex gap={10}>
               <Input
                 size="large"
                 prefix={<QrcodeOutlined style={{ color: "#1e3a8a", fontSize: 18 }} />}
@@ -133,14 +133,6 @@ export function KioskScanStage({
                   if (lookupError) setLookupError(null);
                 }}
                 onPressEnter={() => void handleScanOrSearch()}
-                style={{
-                  flex: 1,
-                  minWidth: 240,
-                  borderRadius: 10,
-                  fontSize: 15,
-                  fontWeight: 500,
-                  background: "#ffffff",
-                }}
               />
               <Button
                 type="primary"
@@ -148,14 +140,6 @@ export function KioskScanStage({
                 icon={<SearchOutlined />}
                 loading={searchingTicket}
                 onClick={() => void handleScanOrSearch()}
-                style={{
-                  background: "#1e3a8a",
-                  borderColor: "#1e3a8a",
-                  borderRadius: 10,
-                  fontWeight: 600,
-                  paddingInline: 24,
-                  boxShadow: "0 4px 12px rgba(30, 58, 138, 0.22)",
-                }}
               >
                 Consultar
               </Button>
@@ -172,100 +156,6 @@ export function KioskScanStage({
           description={lookupError}
           style={{ borderRadius: 12 }}
         />
-      )}
-
-      {activeTickets.length > 0 && (
-        <Flex vertical gap={10}>
-          <Flex justify="flex-start">
-            <Button
-              type="dashed"
-              size="small"
-              icon={showQuickTickets ? <UpOutlined /> : <DownOutlined />}
-              onClick={() => setShowQuickTickets((prev) => !prev)}
-              style={{
-                borderRadius: 8,
-                color: "#1e3a8a",
-                borderColor: "#cbd5e1",
-                fontWeight: 600,
-                fontSize: 12,
-              }}
-            >
-              {showQuickTickets
-                ? "Ocultar tickets activos rápido"
-                : "Ver tickets activos rápido para probar"}
-            </Button>
-          </Flex>
-
-          {showQuickTickets && (
-            <Flex
-              vertical
-              gap={10}
-              style={{
-                background: "#ffffff",
-                border: "1px dashed #cbd5e1",
-                borderRadius: 14,
-                padding: "16px 20px",
-              }}
-            >
-              <Flex justify="space-between" align="center">
-                <Text
-                  strong
-                  style={{
-                    fontSize: 12,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.04em",
-                    color: "#64748b",
-                  }}
-                >
-                  Tickets activos recientes (Acceso rápido)
-                </Text>
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<ReloadOutlined />}
-                  onClick={() => void loadActiveTickets()}
-                  loading={loadingActiveList}
-                  style={{ color: "#1e3a8a", fontSize: 12 }}
-                >
-                  Actualizar vista
-                </Button>
-              </Flex>
-
-              <Flex gap={8} wrap="wrap">
-                {activeTickets.slice(0, 6).map((t) => (
-                  <Button
-                    key={t.id}
-                    className="kiosk-quick-chip"
-                    onClick={() => {
-                      const codeVal = t.code || ticketPlate(t);
-                      setQrInput(codeVal);
-                      void openTicketForCheckout(t);
-                    }}
-                    style={{
-                      height: "auto",
-                      padding: "6px 12px",
-                      borderRadius: 10,
-                      border: "1px solid #cbd5e1",
-                      background: "#f8fafc",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <CarOutlined style={{ color: "#1e3a8a" }} />
-                    <span style={{ fontFamily: monoFont, fontWeight: 700, color: "#0f172a", fontSize: 12.5 }}>
-                      {t.code || `#${t.id}`}
-                    </span>
-                    <span style={{ color: "#94a3b8" }}>|</span>
-                    <span style={{ fontWeight: 600, color: "#334155", fontSize: 12.5 }}>
-                      {ticketPlate(t)}
-                    </span>
-                  </Button>
-                ))}
-              </Flex>
-            </Flex>
-          )}
-        </Flex>
       )}
     </Flex>
   );

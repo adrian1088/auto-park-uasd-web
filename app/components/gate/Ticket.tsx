@@ -1,6 +1,7 @@
 import React, { RefObject } from "react";
 import { PrinterOutlined } from "@ant-design/icons";
 import { Tag, Typography } from "antd";
+import { AppLogo } from "../AppLogo";
 
 const { Title, Text } = Typography;
 
@@ -159,7 +160,8 @@ export default function KioskTicket({
               color: "#0f172a",
             }}
           >
-            AUTOPARK<span style={{ color: "#0284c7" }}>.UASD</span>
+            {/* AUTOPARK<span style={{ color: "#0284c7" }}>.UASD</span> */}
+             <AppLogo style={{ marginBottom: 20, height: "40px" }} />
           </span>
 
           <p

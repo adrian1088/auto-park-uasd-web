@@ -238,21 +238,13 @@ export function KioskReceiptStage({
 
       <Flex justify="end">
         <Button
+          size="large"
           type="primary"
           icon={<LogoutOutlined />}
           onClick={() => {
             clearGateTimers();
             setCountdown(6);
             setStage("open");
-          }}
-          style={{
-            background: "#1e3a8a",
-            borderColor: "#1e3a8a",
-            borderRadius: 8,
-            fontWeight: 700,
-            paddingInline: 20,
-            height: 38,
-            fontSize: 13,
           }}
         >
           Abrir Barrera Ahora

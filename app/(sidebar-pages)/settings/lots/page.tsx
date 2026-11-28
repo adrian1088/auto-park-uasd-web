@@ -14,11 +14,7 @@ import { requiredText } from "@/app/lib/utils";
 import DataTableParkingLot from "./components/DataTableParkingLot";
 import FormParkingLot from "./components/FormParkingLot";
 
-function getErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Ocurrió un error inesperado.";
-}
+import { getErrorMessage } from "@/app/lib/utils";
 
 function getParkingLotFields(
   values: Record<string, unknown>,

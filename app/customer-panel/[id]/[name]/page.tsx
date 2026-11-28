@@ -8,32 +8,45 @@ import React, {
   type ErrorInfo,
   type ReactNode,
 } from "react";
-import { Button, Typography, Space, Segmented } from "antd";
+import { Button, Typography, Space, Segmented, Flex } from "antd";
 import {
   CarOutlined,
+  EnvironmentOutlined,
   QrcodeOutlined,
   ReloadOutlined,
 } from "@ant-design/icons";
 import QRCode from "qrcode";
 
-import { KioskHeader } from "./components/KioskHeader";
-import KioskInitial from "./components/Initial";
-import KioskScanner from "./components/Lpr";
-import KioskTicket from "../components/gate/Ticket";
-import KioskSuccess from "../components/gate/Success";
+import KioskInitial from "../../components/Initial";
+import KioskScanner from "../../components/Lpr";
+import KioskTicket from "../../../components/gate/Ticket";
+import KioskSuccess from "../../../components/gate/Success";
 import ReservationQrScanner, {
   type ReservationRecord,
-} from "../components/gate/ReservationQrScanner";
+} from "../../../components/gate/ReservationQrScanner";
 
 import { getValidPlates, processGateEntry } from "@/app/lib/api/gate";
-import { checkInTicket, getTicketsPaginated, type Ticket } from "@/app/lib/api/tickets";
+import {
+  checkInTicket,
+  getTicketsPaginated,
+  type Ticket,
+} from "@/app/lib/api/tickets";
 import { getParkingLots, type ParkingLot } from "@/app/lib/api/lots";
 
 import "./page.css";
+import { AppLogo } from "@/app/components/AppLogo";
+import { getErrorMessage } from "../../../lib/utils";
+import { useParams } from "next/navigation";
 
-const { Text } = Typography;
+const { Title, Text } = Typography;
 
-const DEFAULT_PLATES = ["A-312-XYZ", "B-214-ABC", "C-923-ZZZ", "D-216-WWW", "E-581-QQQ"];
+const DEFAULT_PLATES = [
+  "A-312-XYZ",
+  "B-214-ABC",
+  "C-923-ZZZ",
+  "D-216-WWW",
+  "E-581-QQQ",
+];
 const DEFAULT_LOT_ID = 3;
 const NO_SPACE_IN_LOT_MSG = "No hay espacios disponibles en esta localidad";
 
@@ -63,7 +76,8 @@ const KIOSK_DICT = {
   barrierOpen: "BARRERA ABIERTA",
   getTicket: "OBTENER TICKET",
   pressTicket: "TOCAR AQUÍ",
-  approachVehicle: "Acerque su vehículo a la barra de contención para lectura automática",
+  approachVehicle:
+    "Acerque su vehículo a la barra de contención para lectura automática",
   plateRecognition: "RECONOCIMIENTO DE MATRÍCULA",
   scanning: "LEYENDO PLACA LPR...",
   printingTicket: "Imprimiendo ticket…",
@@ -169,14 +183,22 @@ const isDuplicateError = (err: unknown): boolean => {
       body?: { statusCode?: number };
       data?: { statusCode?: number };
     };
-    const st = o.status ?? o.statusCode ?? o.body?.statusCode ?? o.data?.statusCode;
+    const st =
+      o.status ?? o.statusCode ?? o.body?.statusCode ?? o.data?.statusCode;
     if (Number(st) === 409) return true;
   }
   const txt = extractRawErrorText(err).toLowerCase();
-  return txt.includes("409") || txt.includes("ya tiene un ticket activo") || txt.includes("ticket activo");
+  return (
+    txt.includes("409") ||
+    txt.includes("ya tiene un ticket activo") ||
+    txt.includes("ticket activo")
+  );
 };
 
-const toFriendlyKioskError = (err: unknown, hasCandidatePlates = true): string => {
+const toFriendlyKioskError = (
+  err: unknown,
+  hasCandidatePlates = true,
+): string => {
   if (isNoSpaceError(err)) return NO_SPACE_IN_LOT_MSG;
   const txt = extractRawErrorText(err).trim();
   if (isDuplicateError(err)) {
@@ -184,7 +206,11 @@ const toFriendlyKioskError = (err: unknown, hasCandidatePlates = true): string =
       ? NO_SPACE_IN_LOT_MSG
       : "No hay matrículas disponibles";
   }
-  if (!txt || txt.includes("500") || txt.toLowerCase().includes("internal server error")) {
+  if (
+    !txt ||
+    txt.includes("500") ||
+    txt.toLowerCase().includes("internal server error")
+  ) {
     return hasCandidatePlates
       ? NO_SPACE_IN_LOT_MSG
       : "No hay matrículas disponibles";
@@ -208,20 +234,28 @@ export default function CustomerPanelPage() {
   const [lotsLoading, setLotsLoading] = useState<boolean>(true);
   const [selectedLotId, setSelectedLotId] = useState<number>(DEFAULT_LOT_ID);
 
-  const [entryType, setEntryType] = useState<"SIN_RESERVACION" | "CON_RESERVACION">("SIN_RESERVACION");
+  const [entryType, setEntryType] = useState<
+    "SIN_RESERVACION" | "CON_RESERVACION"
+  >("SIN_RESERVACION");
   const [reservationCode, setReservationCode] = useState("");
   const [reservationLoading, setReservationLoading] = useState(false);
 
   const [liveTime, setLiveTime] = useState("12:00:00");
   const [liveDate, setLiveDate] = useState("martes, 20 de octubre de 2026");
 
-  const [step, setStep] = useState<"initial" | "lpr" | "ticket" | "open">("initial");
-  const [lprSubtitle, setLprSubtitle] = useState("Procesando imagen LPR en tiempo real…");
+  const [step, setStep] = useState<"initial" | "lpr" | "ticket" | "open">(
+    "initial",
+  );
+  const [lprSubtitle, setLprSubtitle] = useState(
+    "Procesando imagen LPR en tiempo real…",
+  );
   const [ticketTimeVal, setTicketTimeVal] = useState("20/10/26 12:00");
   const [ticketCodeVal, setTicketCodeVal] = useState("TK-89421094");
   const [scannedPlate, setScannedPlate] = useState(DEFAULT_PLATES[0]);
   const [assignedSpaceVal, setAssignedSpaceVal] = useState("N/A");
-  const [ticketRateVal, setTicketRateVal] = useState<number | string | null>(null);
+  const [ticketRateVal, setTicketRateVal] = useState<number | string | null>(
+    null,
+  );
   const [isSubscriptionTicket, setIsSubscriptionTicket] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -230,6 +264,10 @@ export default function CustomerPanelPage() {
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const flowTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const countdownRef = useRef<NodeJS.Timeout | null>(null);
+
+  const { id, name } = useParams<{ id: string; name: string }>();
+  const parkingLotId = Number(id);
+  const parkingLotName = decodeURIComponent(name);
 
   const clearTimers = () => {
     if (flowTimeoutRef.current) clearTimeout(flowTimeoutRef.current);
@@ -266,8 +304,22 @@ export default function CustomerPanelPage() {
   useEffect(() => {
     const tick = () => {
       const now = new Date();
-      setLiveTime(now.toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
-      setLiveDate(now.toLocaleDateString("es-DO", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      setLiveTime(
+        now.toLocaleTimeString("es-DO", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }),
+      );
+      setLiveDate(
+        now.toLocaleDateString("es-DO", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+      );
     };
     tick();
     const id = setInterval(tick, 1000);
@@ -325,7 +377,9 @@ export default function CustomerPanelPage() {
 
   const handleCycleLot = () => {
     if (lots.length <= 1) return;
-    const currentIndex = lots.findIndex((l) => Number(l.id) === Number(selectedLotId));
+    const currentIndex = lots.findIndex(
+      (l) => Number(l.id) === Number(selectedLotId),
+    );
     const nextLot = lots[(currentIndex + 1) % lots.length];
     if (!nextLot) return;
     handleSelectLot(Number(nextLot.id));
@@ -346,7 +400,9 @@ export default function CustomerPanelPage() {
     const pad = (n: number) => String(n).padStart(2, "0");
 
     setScannedPlate(data.plate || DEFAULT_PLATES[0]);
-    setTicketTimeVal(`${pad(valid.getDate())}/${pad(valid.getMonth() + 1)}/${String(valid.getFullYear()).slice(-2)} ${pad(valid.getHours())}:${pad(valid.getMinutes())}`);
+    setTicketTimeVal(
+      `${pad(valid.getDate())}/${pad(valid.getMonth() + 1)}/${String(valid.getFullYear()).slice(-2)} ${pad(valid.getHours())}:${pad(valid.getMinutes())}`,
+    );
     setTicketCodeVal(data.code || `TCK-${Date.now()}`);
     setAssignedSpaceVal(data.space || "N/A");
     setTicketRateVal(data.rate ?? null);
@@ -366,7 +422,11 @@ export default function CustomerPanelPage() {
 
     try {
       while (page <= 20) {
-        const res = await getTicketsPaginated({ status: "ACTIVE", page, limit });
+        const res = await getTicketsPaginated({
+          status: "ACTIVE",
+          page,
+          limit,
+        });
         const rows = res?.data ?? [];
         for (const row of rows) {
           const plate = extractTicketPlate(row);
@@ -461,9 +521,17 @@ export default function CustomerPanelPage() {
       openTicketThenGate({
         plate: ticket.vehiclePlateNumber || ticket.plateNumber || chosenPlate,
         code: ticket.code,
-        space: ticket.spot?.spaceNumber || ticket.spaceNumber || ticket.spotNumber || "N/A",
+        space:
+          ticket.spot?.spaceNumber ||
+          ticket.spaceNumber ||
+          ticket.spotNumber ||
+          "N/A",
         entryTime: ticket.entranceAt,
-        rate: ticket.rateAmount ?? ticket.rate_amount ?? ticket.rate?.amount ?? null,
+        rate:
+          ticket.rateAmount ??
+          ticket.rate_amount ??
+          ticket.rate?.amount ??
+          null,
         isSubscription: false,
       });
     } catch (err) {
@@ -480,7 +548,11 @@ export default function CustomerPanelPage() {
     setReservationLoading(true);
     setErrorMsg(null);
     try {
-      const plate = String(res.vehiclePlateNumber ?? res.vehicle_plate_number ?? "").trim().toUpperCase();
+      const plate = String(
+        res.vehiclePlateNumber ?? res.vehicle_plate_number ?? "",
+      )
+        .trim()
+        .toUpperCase();
 
       if (res.isSubscriptionPass) {
         const space =
@@ -505,13 +577,19 @@ export default function CustomerPanelPage() {
       const resId = Number(res.id);
 
       if (Number.isInteger(resId) && resId > 0) {
-        const ticket = (await checkInTicket({ reservationId: resId })) as TicketExt;
+        const ticket = (await checkInTicket({
+          reservationId: resId,
+        })) as TicketExt;
         openTicketThenGate({
           plate: ticket.vehiclePlateNumber || plate || DEFAULT_PLATES[0],
           code: ticket.code,
           space: ticket.spot?.spaceNumber || ticket.spaceNumber || "N/A",
           entryTime: ticket.entranceAt,
-          rate: ticket.rateAmount ?? ticket.rate_amount ?? ticket.rate?.amount ?? null,
+          rate:
+            ticket.rateAmount ??
+            ticket.rate_amount ??
+            ticket.rate?.amount ??
+            null,
           isSubscription: false,
         });
         setReservationCode("");
@@ -546,32 +624,35 @@ export default function CustomerPanelPage() {
   };
 
   return (
-    <div
+    <Flex
       className="kiosk-container"
       style={{
         height: "100dvh",
         maxHeight: "100vh",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "8px 20px 10px",
-        boxSizing: "border-box",
+        overflow: "visible",
       }}
+      vertical={true}
     >
-      <KioskHeader
-        lots={lots}
-        selectedLotId={selectedLotId}
-        currentLocationName={currentLocationName}
-        liveDate={liveDate}
-        liveTime={liveTime}
-        formatLotDisplayName={formatLotDisplayName}
-        onSelectLot={handleSelectLot}
-        onCycleLot={handleCycleLot}
-      />
-
-      <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 2px", flexShrink: 0 }}>
+      <Flex
+        vertical
+        align="center"
+        justify="center"
+        flex="1"
+        style={{ padding: 40 }}
+      >
+        <AppLogo style={{ marginBottom: 20 }} />
+        <Flex
+          vertical
+          align="center"
+          justify="center"
+          style={{ marginBottom: 20 }}
+        >
+          <Title style={{ color: "#1677ff" }} level={3}>
+            <EnvironmentOutlined /> {parkingLotName ?? "Nombre de la localidad"}
+          </Title>
+        </Flex>
         <Segmented
+          style={{ marginBottom: 20 }}
           size="large"
           value={entryType}
           onChange={(val) => {
@@ -581,26 +662,34 @@ export default function CustomerPanelPage() {
             setStep("initial");
           }}
           options={[
-            { label: <Space size={6}><CarOutlined /><span>Sin Reserva</span></Space>, value: "SIN_RESERVACION" },
-            { label: <Space size={6}><QrcodeOutlined /><span>Con Reserva</span></Space>, value: "CON_RESERVACION" },
+            {
+              label: (
+                <Flex
+                  align="center"
+                  gap={6}
+                  style={{ padding: 10, fontSize: 18 }}
+                >
+                  <CarOutlined />
+                  <Text style={{ fontSize: 18 }}>Sin Reserva</Text>
+                </Flex>
+              ),
+              value: "SIN_RESERVACION",
+            },
+            {
+              label: (
+                <Flex
+                  align="center"
+                  gap={6}
+                  style={{ padding: 10, fontSize: 18 }}
+                >
+                  <QrcodeOutlined />
+                  <Text style={{ fontSize: 18 }}>Con Reserva</Text>
+                </Flex>
+              ),
+              value: "CON_RESERVACION",
+            },
           ]}
         />
-      </div>
-
-      <main
-        className="kiosk-main"
-        style={{
-          flex: 1,
-          minHeight: 0,
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "4px 0 8px",
-          overflow: "hidden",
-        }}
-      >
         <AreaErrorBoundary
           resetKey={`${step}-${entryType}-${ticketCodeVal}`}
           onReset={() => {
@@ -614,7 +703,16 @@ export default function CustomerPanelPage() {
           )}
 
           {step === "initial" && entryType === "CON_RESERVACION" && (
-            <div style={{ width: "100%", maxWidth: 680, background: "#fff", borderRadius: 20, padding: "20px 24px", border: "1px solid #e2e8f0" }}>
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 680,
+                background: "#fff",
+                borderRadius: 20,
+                padding: "20px 24px",
+                border: "1px solid #e2e8f0",
+              }}
+            >
               <ReservationQrScanner
                 entryType={entryType}
                 setEntryType={(val) => {
@@ -631,7 +729,12 @@ export default function CustomerPanelPage() {
           )}
 
           {step === "lpr" && (
-            <KioskScanner key={scannedPlate} lprSubtitle={lprSubtitle} detectedPlate={scannedPlate} dict={KIOSK_DICT} />
+            <KioskScanner
+              key={scannedPlate}
+              lprSubtitle={lprSubtitle}
+              detectedPlate={scannedPlate}
+              dict={KIOSK_DICT}
+            />
           )}
 
           {step === "ticket" && (
@@ -647,7 +750,9 @@ export default function CustomerPanelPage() {
             />
           )}
 
-          {step === "open" && <KioskSuccess countdown={countdown} dict={KIOSK_DICT} />}
+          {step === "open" && (
+            <KioskSuccess countdown={countdown} dict={KIOSK_DICT} />
+          )}
 
           {errorMsg && (
             <Text type="danger" style={{ fontSize: 12, marginTop: 6 }}>
@@ -655,7 +760,12 @@ export default function CustomerPanelPage() {
             </Text>
           )}
         </AreaErrorBoundary>
-      </main>
-    </div>
+        <Flex align="center" justify="center" gap={6} style={{ marginTop: 40 }}>
+          <Text type="secondary">
+            {liveDate} {liveTime}
+          </Text>
+        </Flex>
+      </Flex>
+    </Flex>
   );
 }

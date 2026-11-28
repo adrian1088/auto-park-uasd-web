@@ -2,9 +2,10 @@ import Image from "next/image";
 
 export type AppLogoFullProps = {
   variant?: "full" | "side" | "sideCollapsed";
+  style?: React.CSSProperties;
 };
 
-export const AppLogo = ({ variant = "full" }: AppLogoFullProps) => {
+export const AppLogo = ({ variant = "full", style }: AppLogoFullProps) => {
   if (variant === "sideCollapsed") {
     return (
       <Image
@@ -17,6 +18,7 @@ export const AppLogo = ({ variant = "full" }: AppLogoFullProps) => {
           width: "100%",
           maxWidth: 60,
           height: "auto",
+          ...style,
         }}
       />
     );
@@ -33,6 +35,7 @@ export const AppLogo = ({ variant = "full" }: AppLogoFullProps) => {
           width: "100%",
           maxWidth: 230,
           height: "auto",
+          ...style,
         }}
       />
     );
@@ -50,6 +53,7 @@ export const AppLogo = ({ variant = "full" }: AppLogoFullProps) => {
         maxWidth: 300,
         height: "auto",
         marginBottom: 44,
+        ...style,
       }}
     />
   );

@@ -13,11 +13,30 @@ export const requiredText = (
 };
 
 export const getErrorMessage = (error: unknown) => {
+  if (typeof error === "string") {
+    return error;
+  }
   if (error instanceof HttpError) {
-    const body = error.body as { message?: string | string[] };
-    return Array.isArray(body.message)
-      ? body.message.join(", ")
-      : (body.message ?? `Error HTTP ${error.status}`);
+    const body = error.body;
+    const message =
+      typeof body === "object" && body !== null && "message" in body
+        ? body.message
+        : undefined;
+
+    if (Array.isArray(message)) {
+      return message.join(", ");
+    }
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
+    if (typeof body === "string" && body.trim()) {
+      return body;
+    }
+
+    return `Error HTTP ${error.status}`;
+  }
+  if (error instanceof Error) {
+    return error.message;
   }
   return "Ocurrió un error inesperado.";
 };

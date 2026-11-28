@@ -89,15 +89,7 @@ const formatCurrentDateTime = () => {
 };
   return (
     <Space size="middle">
-      <Text
-        styles={{
-          root: {
-            color: "#1677ff",
-          },
-        }}
-      >
-        {currentDateTime}
-      </Text>
+      <Text type="secondary">{currentDateTime}</Text>
       <Badge count="0">
         <Button type="dashed" shape="circle" icon={<BellOutlined />} />
       </Badge>
