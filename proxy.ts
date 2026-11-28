@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/activate-email",
   "/activate-email-password",
+  "/customer-panel/:id/:name",
 ];
 const isPublic = (p: string) =>
   PUBLIC_PATHS.some((x) => p === x || p.startsWith(`${x}/`));

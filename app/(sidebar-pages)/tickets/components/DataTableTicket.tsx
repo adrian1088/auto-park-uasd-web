@@ -73,33 +73,34 @@ const DataTableTicket = ({ filters, onView }: DataTableTicketProps) => {
     };
   }, [filters, page, pageSize, reload]);
 
+  const styleText = { color: "#475569", fontSize: "12px" };
   const columns: TableProps<Ticket>["columns"] = [
     { 
-      title: <Text strong style={{ color: "#475569", fontSize: "12px" }}>Código</Text>, 
+      title: <Text strong style={styleText}>Código</Text>, 
       dataIndex: "code", 
       key: "code",
-      render: (code) => <Text strong style={{ color: "#0f172a", fontSize: "12px" }}>{code || "N/A"}</Text>
+      render: (code) => <Text strong style={{ color: "#0f172a", fontSize: "12px" }} copyable>{code || "N/A"}</Text>
     },
     {
-      title: <Text strong style={{ color: "#475569", fontSize: "12px" }}>Entrada</Text>,
+      title: <Text strong style={styleText}>Entrada</Text>,
       dataIndex: "entranceAt",
       key: "entranceAt",
       render: (date) => <Text type="secondary" style={{ fontSize: "12px" }}>{formatDateTime(date)}</Text>,
     },
     {
-      title: <Text strong style={{ color: "#475569", fontSize: "12px" }}>Salida</Text>,
+      title: <Text strong style={styleText}>Salida</Text>,
       dataIndex: "exitAt",
       key: "exitAt",
       render: (date) => <Text type="secondary" style={{ fontSize: "12px" }}>{date ? formatDateTime(date) : "En curso"}</Text>,
     },
     {
-      title: <Text strong style={{ color: "#475569", fontSize: "12px" }}>Tarifa</Text>,
+      title: <Text strong style={styleText}>Tarifa</Text>,
       dataIndex: "rateAmount",
       key: "rateAmount",
       render: (amount) => <Text strong style={{ color: "#16a34a", fontSize: "12px" }}>{formatMoney(amount)}</Text>,
     },
     {
-      title: <Text strong style={{ color: "#475569", fontSize: "12px" }}>Estado</Text>,
+      title: <Text strong style={styleText}>Estado</Text>,
       dataIndex: "status",
       key: "status",
       render: (status: TicketStatus) => {
@@ -112,7 +113,7 @@ const DataTableTicket = ({ filters, onView }: DataTableTicketProps) => {
       },
     },
     {
-      title: <Text strong style={{ color: "#475569", fontSize: "12px" }}>Acciones</Text>,
+      title: <Text strong style={styleText}>Acciones</Text>,
       key: "actions",
       align: "center",
       render: (_value, ticket) => (

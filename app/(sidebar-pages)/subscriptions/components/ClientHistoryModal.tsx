@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Modal, Space, Card, Row, Col, Statistic, Typography, Spin, List, Avatar, Tag, Button } from "antd";
+import { Modal, Space, Card, Row, Col, Statistic, Typography, Spin, Listy, Avatar, Tag, Button } from "antd";
 import {
   HistoryOutlined,
   CheckCircleFilled,
@@ -158,11 +158,12 @@ export const ClientHistoryModal: React.FC<ClientHistoryModalProps> = ({
               </Text>
             </Card>
           ) : (
-            <List
-              itemLayout="horizontal"
-              dataSource={clientPayments}
-              style={{ maxHeight: 340, overflowY: "auto", paddingRight: 4 }}
-              renderItem={(item: Payment, index) => {
+            <div style={{ maxHeight: 340, overflowY: "auto", paddingRight: 4 }}>
+              <Listy<Payment>
+                virtual={false}
+                items={clientPayments}
+                rowKey={(item) => item.id}
+                itemRender={(item: Payment, index) => {
                 const itemAny = item as unknown as {
                   id: number;
                   amount: number;
@@ -176,9 +177,12 @@ export const ClientHistoryModal: React.FC<ClientHistoryModalProps> = ({
                 const payMethod = itemAny.paymentMethod || itemAny.method || "CASH";
 
                 return (
-                  <List.Item
+                  <div
                     style={{
                       padding: "14px 16px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
                       border: "1px solid #f1f5f9",
                       background: "#ffffff",
                       borderRadius: 8,
@@ -186,16 +190,13 @@ export const ClientHistoryModal: React.FC<ClientHistoryModalProps> = ({
                       boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
                     }}
                   >
-                    <List.Item.Meta
-                      avatar={
-                        <Avatar
-                          icon={<CreditCardOutlined />}
-                          style={{ backgroundColor: "#f0fdf4", color: "#16a34a", verticalAlign: "middle" }}
-                          size={40}
-                        />
-                      }
-                      title={
-                        <Space size={8}>
+                    <Avatar
+                      icon={<CreditCardOutlined />}
+                      style={{ backgroundColor: "#f0fdf4", color: "#16a34a", verticalAlign: "middle", flexShrink: 0 }}
+                      size={40}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Space size={8}>
                           <Text strong style={{ fontSize: 14, color: "#0f172a" }}>
                             Transacción #{itemAny.id || index + 1}
                           </Text>
@@ -207,10 +208,8 @@ export const ClientHistoryModal: React.FC<ClientHistoryModalProps> = ({
                               Ticket #{itemAny.ticketId}
                             </Tag>
                           )}
-                        </Space>
-                      }
-                      description={
-                        <Space direction="vertical" size={2} style={{ marginTop: 4 }}>
+                      </Space>
+                      <Space direction="vertical" size={2} style={{ marginTop: 4, display: "flex" }}>
                           <Space size={12}>
                             <Text type="secondary" style={{ fontSize: 12 }}>
                               <TagOutlined style={{ marginRight: 4 }} />
@@ -224,18 +223,18 @@ export const ClientHistoryModal: React.FC<ClientHistoryModalProps> = ({
                           <Text type="secondary" style={{ fontSize: 11 }}>
                             Concepto: Suscripción / Espacio Exclusivo 24/7 (AutoPark UASD)
                           </Text>
-                        </Space>
-                      }
-                    />
+                      </Space>
+                    </div>
                     <div style={{ textAlign: "right", minWidth: 100 }}>
                       <Text strong style={{ fontSize: "17px", color: "#16a34a" }}>
                         {formatMoney(Number(itemAny.amount))}
                       </Text>
                     </div>
-                  </List.Item>
+                  </div>
                 );
               }}
-            />
+              />
+            </div>
           )}
         </div>
       </Spin>

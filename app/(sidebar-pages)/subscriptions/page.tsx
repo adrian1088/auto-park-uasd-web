@@ -22,7 +22,6 @@ import {
   ClockCircleOutlined,
   SearchOutlined,
   ReloadOutlined,
-  PauseCircleOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import HeaderPage from "@/app/components/HeaderPage";
@@ -187,21 +186,6 @@ const SubscriptionsPage = () => {
     }
   };
 
-  const handleTogglePause = async (record: Subscription) => {
-    try {
-      const newStatus = record.status === "PAUSED" ? "ACTIVE" : "PAUSED";
-      await SubscriptionsService.update(record.id, {
-        status: newStatus,
-      } as unknown as { status: "ACTIVE" | "EXPIRED" | "PAUSED" });
-      messageApi.success(
-        `Suscripción ${newStatus === "PAUSED" ? "pausada" : "reactivada"} en el servidor.`,
-      );
-      await fetchData();
-    } catch {
-      messageApi.error("No se pudo cambiar el estado de la suscripción.");
-    }
-  };
-
   const handleFormSubmit = async (values: Record<string, unknown>) => {
     setSubmitting(true);
     try {
@@ -312,8 +296,7 @@ const SubscriptionsPage = () => {
 
     const isExpired =
       item.status === "EXPIRED" || dayjs().isAfter(dayjs(item.endDate));
-    const currentStatus =
-      isExpired && item.status !== "PAUSED" ? "EXPIRED" : item.status;
+    const currentStatus = isExpired ? "EXPIRED" : item.status;
 
     return (
       matchesSearch &&
@@ -326,11 +309,8 @@ const SubscriptionsPage = () => {
     (s) => !dayjs().isAfter(dayjs(s.endDate)) && s.status === "ACTIVE",
   ).length;
   const expiredCount = subscriptions.filter(
-    (s) =>
-      (dayjs().isAfter(dayjs(s.endDate)) || s.status === "EXPIRED") &&
-      s.status !== "PAUSED",
+    (s) => dayjs().isAfter(dayjs(s.endDate)) || s.status === "EXPIRED",
   ).length;
-  const pausedCount = subscriptions.filter((s) => s.status === "PAUSED").length;
 
   return (
     <Flex vertical gap={16}>
@@ -358,7 +338,7 @@ const SubscriptionsPage = () => {
       </Row>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={6}>
+        <Col xs={24} sm={8}>
           <Card variant="borderless">
             <Statistic
               title="Total Abonados"
@@ -367,7 +347,7 @@ const SubscriptionsPage = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={6}>
+        <Col xs={24} sm={8}>
           <Card variant="borderless">
             <Statistic
               title="Activas (LPR OK)"
@@ -377,23 +357,13 @@ const SubscriptionsPage = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={6}>
+        <Col xs={24} sm={8}>
           <Card variant="borderless">
             <Statistic
               title="Vencidas / Pendientes"
               value={expiredCount}
               styles={{ content: { color: "#ff4d4f" } }}
               prefix={<ClockCircleOutlined />}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={6}>
-          <Card variant="borderless">
-            <Statistic
-              title="Pausadas"
-              value={pausedCount}
-              styles={{ content: { color: "#fa8c16" } }}
-              prefix={<PauseCircleOutlined />}
             />
           </Card>
         </Col>
@@ -419,7 +389,6 @@ const SubscriptionsPage = () => {
                 { label: "Todos los Estados", value: "ALL" },
                 { label: "Activas", value: "ACTIVE" },
                 { label: "Vencidas / Pendientes", value: "EXPIRED" },
-                { label: "Pausadas", value: "PAUSED" },
               ]}
             />
           </Col>
@@ -433,7 +402,6 @@ const SubscriptionsPage = () => {
           onRenew={openRenewModal}
           onHistory={openHistoryModal}
           onEdit={openEditModal}
-          onTogglePause={handleTogglePause}
           onDelete={handleDeleteSubscription}
         />
       </Card>

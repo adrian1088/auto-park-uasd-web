@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Card, Flex, Input, List, Space, Tag, Typography } from "antd";
+import { Card, Flex, Input, Listy, Space, Tag, Typography } from "antd";
 import { CarOutlined, SearchOutlined } from "@ant-design/icons";
 import type { Ticket } from "@/app/lib/api/tickets";
 import { formatDateTime } from "@/app/lib/utils/format";
@@ -52,14 +52,19 @@ export function ActiveTicketsList({
         style={{ marginBottom: 12 }}
       />
 
-      <List
-        loading={loading}
-        dataSource={tickets}
-        locale={{ emptyText: "No hay tickets activos en este momento." }}
-        renderItem={(ticket) => {
+      {loading ? (
+        <Text type="secondary">Cargando tickets activos...</Text>
+      ) : tickets.length === 0 ? (
+        <Text type="secondary">No hay tickets activos en este momento.</Text>
+      ) : (
+        <Listy<Ticket>
+          virtual={false}
+          items={tickets}
+          rowKey={(ticket) => ticket.id}
+          itemRender={(ticket) => {
           const isSelected = selectedTicketId === ticket.id;
           return (
-            <List.Item
+            <div
               onClick={() => onSelectTicket(ticket)}
               style={{
                 cursor: "pointer",
@@ -97,10 +102,11 @@ export function ActiveTicketsList({
                   </Text>
                 </Flex>
               </Flex>
-            </List.Item>
+            </div>
           );
         }}
-      />
+        />
+      )}
     </Card>
   );
 }

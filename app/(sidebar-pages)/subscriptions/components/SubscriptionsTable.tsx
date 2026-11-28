@@ -8,8 +8,6 @@ import {
   DollarOutlined,
   HistoryOutlined,
   EditOutlined,
-  PlayCircleOutlined,
-  PauseCircleOutlined,
   DeleteOutlined,
   EnvironmentOutlined,
   QrcodeOutlined,
@@ -27,17 +25,16 @@ interface SubscriptionsTableProps {
   onRenew: (record: Subscription) => void;
   onHistory: (record: Subscription) => void;
   onEdit: (record: Subscription) => void;
-  onTogglePause: (record: Subscription) => void;
   onDelete: (id: number) => void;
 }
 
 const renderStatusTag = (record: Subscription) => {
   const normalizedStatus = String(record.status || "").trim().toUpperCase();
 
-  if (normalizedStatus === "PAUSED" || normalizedStatus === "INACTIVE") {
+  if (normalizedStatus === "INACTIVE") {
     return (
       <Tag color="orange" style={{ borderRadius: "12px", padding: "1px 8px", fontWeight: 600 }}>
-        {normalizedStatus === "INACTIVE" ? "INACTIVA" : "PAUSADA"}
+        INACTIVA
       </Tag>
     );
   }
@@ -64,7 +61,6 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
   onRenew,
   onHistory,
   onEdit,
-  onTogglePause,
   onDelete,
 }) => {
   const [messageApi, contextHolder] = message.useMessage();
@@ -223,17 +219,6 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
             label: "Historial de Pagos",
             icon: <HistoryOutlined style={{ color: "#1d4ed8" }} />,
             onClick: () => onHistory(record),
-          },
-          {
-            key: "pause",
-            label: record.status === "PAUSED" ? "Reanudar Suscripción" : "Pausar Suscripción",
-            icon:
-              record.status === "PAUSED" ? (
-                <PlayCircleOutlined style={{ color: "#0284c7" }} />
-              ) : (
-                <PauseCircleOutlined style={{ color: "#0284c7" }} />
-              ),
-            onClick: () => onTogglePause(record),
           },
           {
             type: "divider",
