@@ -64,6 +64,7 @@ export type TicketFilters = {
   status?: TicketStatus;
   fromDate?: string;
   toDate?: string;
+  lotId?: number;
 };
 
 const ticketsPath = "/tickets";
@@ -82,6 +83,10 @@ export async function getTicket(id: number) {
     `${ticketsPath}/${id}`,
   );
   return normalizeTicket(unwrapData(response));
+}
+
+export async function getTickets(params: TicketFilters = {}) {
+ return await http.get<ApiResponse<Ticket[]>>(`${ticketsPath}`, { query: params });
 }
 
 export async function checkInTicket(input: CheckInInput) {

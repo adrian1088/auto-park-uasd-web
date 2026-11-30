@@ -21,21 +21,12 @@ export default function KioskInitial({ onGetTicket, dict }: KioskInitialProps) {
         padding: "24px 32px 18px",
         boxShadow: "0 14px 24px -6px rgba(0,0,0,0.08)",
         border: "1px solid #e2e8f0",
+        borderTop: "7px solid #0ea5e9",
         textAlign: "center",
         position: "relative",
         boxSizing: "border-box",
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          inset: "0 0 auto",
-          height: 7,
-          background: "#0ea5e9",
-          borderRadius: "22px 22px 0 0",
-        }}
-      />
-
       <Button
         block
         onClick={onGetTicket}

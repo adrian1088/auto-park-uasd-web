@@ -17,13 +17,13 @@ import {
 } from "@ant-design/icons";
 import QRCode from "qrcode";
 
-import KioskInitial from "../../components/Initial";
-import KioskScanner from "../../components/Lpr";
-import KioskTicket from "../../../components/gate/Ticket";
-import KioskSuccess from "../../../components/gate/Success";
+import KioskInitial from "../components/Initial";
+import KioskScanner from "../components/Lpr";
+import KioskTicket from "../../components/gate/Ticket";
+import KioskSuccess from "../../components/gate/Success";
 import ReservationQrScanner, {
   type ReservationRecord,
-} from "../../../components/gate/ReservationQrScanner";
+} from "../../components/gate/ReservationQrScanner";
 
 import { getValidPlates, processGateEntry } from "@/app/lib/api/gate";
 import {
@@ -31,47 +31,118 @@ import {
   getTicketsPaginated,
   type Ticket,
 } from "@/app/lib/api/tickets";
-import { getParkingLots, type ParkingLot } from "@/app/lib/api/lots";
+import { getParkingLot, type ParkingLot } from "@/app/lib/api/lots";
 
 import "./page.css";
 import { AppLogo } from "@/app/components/AppLogo";
-import { getErrorMessage } from "../../../lib/utils";
+import { getErrorMessage } from "../../lib/utils";
 import { useParams } from "next/navigation";
 
 const { Title, Text } = Typography;
 
 const DEFAULT_PLATES = [
-  "A-312-XYZ",
-  "B-214-ABC",
-  "C-923-ZZZ",
-  "D-216-WWW",
-  "E-581-QQQ",
+  "L 671361",
+  "L 233288",
+  "L 776580",
+  "L 387449",
+  "L 872955",
+  "L 530894",
+  "L 673407",
+  "L 505596",
+  "L 137139",
+  "G 616132",
+  "G 904424",
+  "G 262788",
+  "G 558761",
+  "G 526261",
+  "G 721327",
+  "G 707168",
+  "I 109095",
+  "I 842685",
+  "I 640436",
+  "I 119089",
+  "I 462322",
+  "I 176106",
+  "I 807239",
+  "I 465166",
+  "I 674512",
+  "I 606371",
+  "I 776778",
+  "I 368939",
+  "I 124560",
+  "I 404053",
+  "A 312640",
+  "A 664812",
+  "A 167002",
+  "A 173202",
+  "A 175751",
+  "A 345709",
+  "A 207416",
+  "A 534865",
+  "A 419488",
+  "A 898876",
+  "A 434880",
+  "A 961440",
+  "A 333474",
+  "A 478513",
+  "A 977585",
+  "A 465489",
+  "A 569233",
+  "A 337198",
+  "A 457359",
+  "A 936887",
+  "A 217824",
+  "A 547066",
+  "A 870451",
+  "A 261120",
+  "A 278525",
+  "A 872508",
+  "A 417739",
+  "A 539687",
+  "A 721679",
+  "A 212759",
+  "A 926582",
+  "A 375322",
+  "A 699450",
+  "A 243289",
+  "A 598400",
+  "A 548055",
+  "A 448213",
+  "A 753274",
+  "A 796007",
+  "A 799851",
+  "A 715253",
+  "A 114935",
+  "L 553395",
+  "L 800690",
+  "L 764522",
+  "L 862220",
+  "I 893038",
+  "I 575557",
+  "I 395435",
+  "I 319037",
+  "I 184144",
+  "I 190246",
+  "A 367232",
+  "A 555760",
+  "A 304424",
+  "A 582870",
+  "A 448641",
+  "A 485848",
+  "A 856918",
+  "I 248501",
+  "I 646805",
+  "I 246795",
+  "I 593973",
+  "I 443431",
+  "I 391869",
+  "I 540854",
+  "I 653458",
+  "I 370816",
+  "I 360046",
+  "I 168577",
 ];
-const DEFAULT_LOT_ID = 3;
 const NO_SPACE_IN_LOT_MSG = "No hay espacios disponibles en esta localidad";
-
-const formatLotDisplayName = (rawName?: string | null): string => {
-  if (!rawName) return "Recinto UASD Baní";
-  const cleaned = rawName.replace(/[-_]+/g, " ").trim();
-  if (!cleaned) return "Recinto UASD Baní";
-
-  const specialUpper = new Map<string, string>([
-    ["uasd", "UASD"],
-    ["rd", "RD"],
-    ["dn", "DN"],
-  ]);
-
-  return cleaned
-    .split(/\s+/)
-    .map((word) => {
-      const lower = word.toLowerCase();
-      if (specialUpper.has(lower)) return specialUpper.get(lower)!;
-      if (lower === "bani" || lower === "baní") return "Baní";
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join(" ");
-};
-
 const KIOSK_DICT = {
   barrierOpen: "BARRERA ABIERTA",
   getTicket: "OBTENER TICKET",
@@ -230,9 +301,9 @@ const extractTicketPlate = (t: Ticket): string =>
     .toUpperCase();
 
 export default function CustomerPanelPage() {
-  const [lots, setLots] = useState<ParkingLot[]>([]);
-  const [lotsLoading, setLotsLoading] = useState<boolean>(true);
-  const [selectedLotId, setSelectedLotId] = useState<number>(DEFAULT_LOT_ID);
+  const [lot, setLot] = useState<ParkingLot | null>(null);
+  const [lotLoading, setLotLoading] = useState<boolean>(true);
+  const [selectedLotId, setSelectedLotId] = useState<number>();
 
   const [entryType, setEntryType] = useState<
     "SIN_RESERVACION" | "CON_RESERVACION"
@@ -265,9 +336,8 @@ export default function CustomerPanelPage() {
   const flowTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const countdownRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { id, name } = useParams<{ id: string; name: string }>();
+  const { id } = useParams<{ id: string }>();
   const parkingLotId = Number(id);
-  const parkingLotName = decodeURIComponent(name);
 
   const clearTimers = () => {
     if (flowTimeoutRef.current) clearTimeout(flowTimeoutRef.current);
@@ -278,28 +348,27 @@ export default function CustomerPanelPage() {
 
   useEffect(() => {
     let active = true;
-    getParkingLots()
+    getParkingLot(parkingLotId)
       .then((data) => {
-        if (!active || !Array.isArray(data) || data.length === 0) return;
-        setLots(data);
-        const defaultLot = data.find((l) => Number(l.id) === DEFAULT_LOT_ID);
+        if (!active || data == null) return;
+        setLot(data);
         setSelectedLotId((current) => {
-          const exists = data.some((l) => Number(l.id) === Number(current));
+          const exists = Number(data.id) === Number(current);
           if (exists) return current;
-          return defaultLot ? Number(defaultLot.id) : Number(data[0].id);
+          return Number(data.id);
         });
       })
       .catch((err) => {
         console.error("[Kiosk lots]", err);
       })
       .finally(() => {
-        if (active) setLotsLoading(false);
+        if (active) setLotLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [parkingLotId]);
 
   useEffect(() => {
     const tick = () => {
@@ -362,28 +431,6 @@ export default function CustomerPanelPage() {
   }, [step]);
 
   useEffect(() => () => clearTimers(), []);
-
-  const selectedLot = lots.find((l) => Number(l.id) === Number(selectedLotId));
-  const currentLocationName = lotsLoading
-    ? "Cargando localidad..."
-    : formatLotDisplayName(selectedLot?.name);
-
-  const handleSelectLot = (lotId: number) => {
-    clearTimers();
-    setErrorMsg(null);
-    setSelectedLotId(lotId);
-    setStep("initial");
-  };
-
-  const handleCycleLot = () => {
-    if (lots.length <= 1) return;
-    const currentIndex = lots.findIndex(
-      (l) => Number(l.id) === Number(selectedLotId),
-    );
-    const nextLot = lots[(currentIndex + 1) % lots.length];
-    if (!nextLot) return;
-    handleSelectLot(Number(nextLot.id));
-  };
 
   const openTicketThenGate = (data: {
     plate: string;
@@ -495,7 +542,7 @@ export default function CustomerPanelPage() {
         try {
           ticket = (await checkInTicket({
             plateNumber: candidatePlate,
-            parkingLotId: selectedLotId,
+            parkingLotId: parkingLotId,
           })) as TicketExt;
           lastErr = null;
           break;
@@ -648,8 +695,11 @@ export default function CustomerPanelPage() {
           style={{ marginBottom: 20 }}
         >
           <Title style={{ color: "#1677ff" }} level={3}>
-            <EnvironmentOutlined /> {parkingLotName ?? "Nombre de la localidad"}
+            <EnvironmentOutlined /> {lot?.name ?? "Nombre de la localidad"}
           </Title>
+          <Text style={{ fontSize: 16, color: "#555" }}>
+            {lot?.address ?? "Dirección no disponible"}
+          </Text>
         </Flex>
         <Segmented
           style={{ marginBottom: 20 }}

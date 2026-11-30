@@ -42,11 +42,14 @@ const LotsPage = () => {
   const [selectedLot, setSelectedLot] = useState<ParkingLot | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
-  const [messageApi, contextHolder] = message.useMessage();
+  const [messageApi, contextHolder] = message.useMessage({
+    duration: 10,
+    maxCount: 1,
+  });
 
   const openCreateModal = () => {
-    form.resetFields();
-    form.setFieldsValue({ name: "", address: "", capacity: 1 });
+    // form.resetFields();
+    // form.setFieldsValue({ name: "", address: "", capacity: 1 });
     setMode("create");
     setSelectedLot(null);
     setModalOpen(true);
@@ -55,12 +58,12 @@ const LotsPage = () => {
   const openEditModal = async (id: number) => {
     try {
       const lot = await getParkingLot(id);
-      form.resetFields();
-      form.setFieldsValue({
-        name: lot.name,
-        address: lot.address,
-        capacity: lot.capacity,
-      });
+      // form.resetFields();
+      // form.setFieldsValue({
+      //   name: lot.name,
+      //   address: lot.address,
+      //   capacity: lot.capacity,
+      // });
       setMode("edit");
       setSelectedLot(lot);
       setModalOpen(true);
@@ -75,7 +78,7 @@ const LotsPage = () => {
     if (saving) return;
     setModalOpen(false);
     setSelectedLot(null);
-    form.resetFields();
+    // form.resetFields();
   };
 
   const handleSubmit = async (values: Record<string, unknown>) => {
@@ -94,7 +97,7 @@ const LotsPage = () => {
       }
       setModalOpen(false);
       setSelectedLot(null);
-      form.resetFields();
+      // form.resetFields();
       setReloadKey((key) => key + 1);
     } catch (error) {
       messageApi.error(

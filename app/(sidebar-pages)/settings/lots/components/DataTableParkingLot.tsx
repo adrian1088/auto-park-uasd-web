@@ -106,7 +106,7 @@ const DataTableParkingLot = ({ reloadKey = 0, onEdit }: Props) => {
 
   const handleTerminalCheckIn = async (lot: ParkingLot) => {
     window.open(
-      `/customer-panel/${lot.id}/${encodeURIComponent(lot.name)}`,
+      `/customer-panel/${lot.id}`,
       "_blank",
       "noopener,noreferrer",
     );
@@ -114,7 +114,7 @@ const DataTableParkingLot = ({ reloadKey = 0, onEdit }: Props) => {
 
   const handleTerminalCheckOut = async (lot: ParkingLot) => {
     window.open(
-      `/customer-checkout/${lot.id}/${encodeURIComponent(lot.name)}`,
+      `/customer-checkout/${lot.id}`,
       "_blank",
       "noopener,noreferrer",
     );

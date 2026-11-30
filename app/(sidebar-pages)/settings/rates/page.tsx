@@ -20,7 +20,6 @@ import { getErrorMessage } from "@/app/lib/utils";
 
 function getRateFields(values: Record<string, unknown>): RateFields {
   const { parkingLotId: rawParkingLotId, type, amount, validFrom, validTo } = values;
-  console.log("🚀 ~ getRateFields ~ values:", values)
   const parkingLotId = Number(rawParkingLotId);
   if (isNaN(parkingLotId)) {
     throw new Error("El estacionamiento es obligatorio.");
@@ -64,7 +63,10 @@ const RatesPage = () => {
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [selectedRate, setSelectedRate] = useState<Rate | null>(null);
   const [saving, setSaving] = useState(false);
-  const [messageApi, contextHolder] = message.useMessage();
+  const [messageApi, contextHolder] = message.useMessage({
+    duration: 10,
+    maxCount: 3,
+  });
 
   useEffect(() => {
     getParkingLots()
@@ -81,7 +83,7 @@ const RatesPage = () => {
   }, []);
 
   const openCreateModal = () => {
-    form.resetFields();
+    // form.resetFields();
     setMode("create");
     setSelectedRate(null);
     setModalOpen(true);
@@ -90,9 +92,9 @@ const RatesPage = () => {
   const openEditModal = async (id: number) => {
     try {
       const rate = await getRate(id);
-      form.resetFields();
-      const hey = toFormValues(rate);
-      form.setFieldsValue(hey);
+      // form.resetFields();
+      const values = toFormValues(rate);
+      form.setFieldsValue(values);
       setMode("edit");
       setSelectedRate(rate);
       setModalOpen(true);
@@ -107,7 +109,7 @@ const RatesPage = () => {
     if (saving) return;
     setModalOpen(false);
     setSelectedRate(null);
-    form.resetFields();
+    // form.resetFields();
   };
 
   const handleSubmit = async (values: Record<string, unknown>) => {
@@ -128,7 +130,7 @@ const RatesPage = () => {
       setFilterType(fields.type);
       setModalOpen(false);
       setSelectedRate(null);
-      form.resetFields();
+      // form.resetFields();
       setReloadKey((key) => key + 1);
     } catch (error) {
       messageApi.error(
