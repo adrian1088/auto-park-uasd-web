@@ -14,12 +14,7 @@ import { getParkingLots } from "@/app/lib/api/lots";
 import type { ParkingLot } from "@/app/lib/api/lots";
 import DataTableParkingFloor from "./components/DataTableParkingFloor";
 import FormParkingFloor from "./components/FormParkingFloor";
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Ocurrió un error inesperado.";
-}
+import { getErrorMessage } from "@/app/lib/utils";
 
 function getParkingFloorFields(
   values: Record<string, unknown>,
@@ -47,7 +42,10 @@ const ParkingFloorsPage = () => {
   const [selectedFloor, setSelectedFloor] = useState<ParkingFloor | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
-  const [messageApi, contextHolder] = message.useMessage();
+    const [messageApi, contextHolder] = message.useMessage({
+      duration: 10,
+      maxCount: 3,
+    });
   const defaultLotId =
     filterLotId ?? (lots[0] ? Number(lots[0].id) : undefined);
 
@@ -119,7 +117,7 @@ const ParkingFloorsPage = () => {
       setFilterLotId(fields.lotId);
       setModalOpen(false);
       setSelectedFloor(null);
-      form.resetFields();
+      // form.resetFields();
       setReloadKey((key) => key + 1);
     } catch (error) {
       messageApi.error(`No se pudo guardar el piso: ${getErrorMessage(error)}`);

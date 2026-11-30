@@ -16,13 +16,17 @@ import {
 } from "@/app/lib/api/reservations";
 import { SubscriptionsService } from "@/app/lib/api/subscriptions";
 import type { PaymentMethod } from "@/app/lib/api/payments";
-import { getParkingLots, type ParkingLot } from "@/app/lib/api/lots";
+import {
+  getParkingLot,
+  getParkingLots,
+  type ParkingLot,
+} from "@/app/lib/api/lots";
 import { formatDateTime, formatMoney } from "@/app/lib/utils/format";
 
-import { KioskScanStage } from "../../components/KioskScanStage";
-import { KioskPayStage } from "../../components/KioskPayStage";
-import { KioskReceiptStage } from "../../components/KioskReceiptStage";
-import { KioskOpenStage } from "../../components/KioskOpenStage";
+import { KioskScanStage } from "../components/KioskScanStage";
+import { KioskPayStage } from "../components/KioskPayStage";
+import { KioskReceiptStage } from "../components/KioskReceiptStage";
+import { KioskOpenStage } from "../components/KioskOpenStage";
 
 import {
   CreditCardOutlined,
@@ -30,12 +34,11 @@ import {
   GlobalOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
-import { getErrorMessage } from "../../../lib/utils";
-import { AppLogo } from "../../../components/AppLogo";
+import { getErrorMessage } from "../../lib/utils";
+import { AppLogo } from "../../components/AppLogo";
 import { useParams } from "next/navigation";
 
 const { Title, Text } = Typography;
-const DEFAULT_LOT_ID = 3;
 
 const PAYMENT_OPTIONS: Array<{
   value: PaymentMethod;
@@ -149,8 +152,7 @@ const MONO_FONT =
 export default function CustomerCheckOutPage() {
   const [messageApi, contextHolder] = message.useMessage();
 
-  const [lots, setLots] = useState<ParkingLot[]>([]);
-  const [selectedLotId, setSelectedLotId] = useState<number>(DEFAULT_LOT_ID);
+  const [lot, setLot] = useState<ParkingLot | null>(null);
   const [lotsLoading, setLotsLoading] = useState<boolean>(true);
 
   const [stage, setStage] = useState<CheckoutStage>("scan");
@@ -183,9 +185,8 @@ export default function CustomerCheckOutPage() {
   const gateTimerRef = useRef<NodeJS.Timeout | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { id, name } = useParams<{ id: string; name: string }>();
+  const { id } = useParams<{ id: string }>();
   const parkingLotId = Number(id);
-  const parkingLotName = decodeURIComponent(name);
 
   const clearGateTimers = () => {
     if (gateTimerRef.current) clearTimeout(gateTimerRef.current);
@@ -221,10 +222,10 @@ export default function CustomerCheckOutPage() {
 
   useEffect(() => {
     let active = true;
-    getParkingLots()
+    getParkingLot(parkingLotId)
       .then((data) => {
-        if (!active || !Array.isArray(data) || data.length === 0) return;
-        setLots(data);
+        if (!active || !data) return;
+        setLot(data);
       })
       .catch((err: unknown) => {
         console.error("[CustomerCheckout lots]", err);
@@ -519,7 +520,7 @@ export default function CustomerCheckOutPage() {
     }
   };
 
-  const selectedLot = lots.find((l) => Number(l.id) === Number(selectedLotId));
+  const selectedLot = lot;
   const currentLocationName = lotsLoading
     ? "Sede Universitaria UASD"
     : formatLotDisplayName(selectedLot?.name);
@@ -551,8 +552,11 @@ export default function CustomerCheckOutPage() {
           style={{ marginBottom: 20 }}
         >
           <Title style={{ color: "#1677ff" }} level={3}>
-            <EnvironmentOutlined /> {parkingLotName ?? "Nombre de la localidad"}
+            <EnvironmentOutlined /> {lot?.name ?? "Nombre de la localidad"}
           </Title>
+          <Text style={{ fontSize: 16 }}>
+            {lot?.address ?? "Dirección no disponible"}
+          </Text>
         </Flex>
 
         <style>{`
@@ -602,23 +606,13 @@ export default function CustomerCheckOutPage() {
               borderRadius: 20,
               overflow: "hidden",
               border: "1px solid #cbd5e1",
+              borderTop: "7px solid #0ea5e9",
               boxShadow:
                 "0 20px 45px -12px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04)",
               background: "#ffffff",
               position: "relative",
             }}
           >
-            {/* Franja azul superior en la tarjeta general */}
-            <div
-              style={{
-                position: "absolute",
-                inset: "0 0 auto",
-                height: 7,
-                background: "#0ea5e9",
-                zIndex: 10,
-              }}
-            />
-
             <div
               style={{
                 background: "#f8fafc",

@@ -15,12 +15,7 @@ import { requiredText } from "@/app/lib/utils";
 import DataTableUser from "./components/DataTableUser";
 import FormUser from "./components/FormUser";
 import { FilterOutlined, PlusOutlined } from "@ant-design/icons";
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Ocurrió un error inesperado.";
-}
+import { getErrorMessage } from "@/app/lib/utils";
 
 function getUserFields(
   values: Record<string, unknown>,
@@ -54,13 +49,13 @@ const UsersPage = () => {
   const [messageApi, contextHolder] = message.useMessage();
 
   const openCreateModal = () => {
-    form.resetFields();
-    form.setFieldsValue({
-      name: "",
-      email: "",
-      phone: "",
-      role: undefined,
-    });
+    // form.resetFields();
+    // form.setFieldsValue({
+    //   name: "",
+    //   email: "",
+    //   phone: "",
+    //   role: undefined,
+    // });
     setMode("create");
     setSelectedUser(null);
     setModalOpen(true);
@@ -69,14 +64,14 @@ const UsersPage = () => {
   const openEditModal = async (id: number) => {
     try {
       const user = await getUser(id);
-      form.resetFields();
-      form.setFieldsValue({
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        active: user.status === UserStatus.ACTIVE,
-      });
+      // form.resetFields();
+      // form.setFieldsValue({
+      //   name: user.name,
+      //   email: user.email,
+      //   phone: user.phone,
+      //   role: user.role,
+      //   active: user.status === UserStatus.ACTIVE,
+      // });
       setMode("edit");
       setSelectedUser(user);
       setModalOpen(true);
@@ -91,7 +86,7 @@ const UsersPage = () => {
     if (saving) return;
     setModalOpen(false);
     setSelectedUser(null);
-    form.resetFields();
+    // form.resetFields();
   };
 
   const handleSubmit = async (values: Record<string, unknown>) => {
@@ -110,7 +105,7 @@ const UsersPage = () => {
       }
       setModalOpen(false);
       setSelectedUser(null);
-      form.resetFields();
+      // form.resetFields();
       setReloadKey((key) => key + 1);
     } catch (error) {
       messageApi.error(

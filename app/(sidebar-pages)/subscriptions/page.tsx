@@ -69,7 +69,10 @@ const SubscriptionsPage = () => {
 
   const [form] = Form.useForm();
   const [renewForm] = Form.useForm();
-  const [messageApi, contextHolder] = message.useMessage();
+  const [messageApi, contextHolder] = message.useMessage({
+    duration: 10,
+    maxCount: 3,
+  });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -107,18 +110,18 @@ const SubscriptionsPage = () => {
 
   const openCreateModal = () => {
     setEditingSub(null);
-    form.resetFields();
+    // form.resetFields();
     setIsModalOpen(true);
   };
 
   const openEditModal = (record: Subscription) => {
     setEditingSub(record);
-    form.setFieldsValue({
-      userId: record.userId,
-      plateNumbers: record.plateNumbers || "",
-      rateId: record.rateId,
-      parkingSpaceId: record.parkingSpaceId,
-    });
+    // form.setFieldsValue({
+    //   userId: record.userId,
+    //   plateNumbers: record.plateNumbers || "",
+    //   rateId: record.rateId,
+    //   parkingSpaceId: record.parkingSpaceId,
+    // });
     setIsModalOpen(true);
   };
 
@@ -251,7 +254,7 @@ const SubscriptionsPage = () => {
       }
 
       setIsModalOpen(false);
-      form.resetFields();
+      //form.resetFields();
       await fetchData();
     } catch (error: unknown) {
       const err = error as { message?: string };

@@ -25,6 +25,7 @@ export type Payment = {
   originType?: PaymentOriginType;
   originLabel?: string;
   ticket: PaymentTicketInfo | null;
+  lotId?: number | null;
 };
 
 export type PaymentFields = {
@@ -32,11 +33,14 @@ export type PaymentFields = {
   amount: number;
   paymentDate?: string;
   paymentMethod: PaymentMethod;
+  lotId?: number;
 };
 
 export type PaymentFilters = {
   ticketId?: number;
   method?: PaymentMethod;
+  lotId?: number;
+  date?: string;
 };
 
 const paymentsPath = "/payments";
@@ -55,6 +59,10 @@ export async function getPayment(id: number) {
     `${paymentsPath}/${id}`,
   );
   return response.data;
+}
+
+export function getPayments(params: PaymentFilters = {}) {
+  return http.get<ApiResponse<Payment[]>>(paymentsPath, { query: params });
 }
 
 export async function createPayment(input: PaymentFields) {

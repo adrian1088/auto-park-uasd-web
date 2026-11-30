@@ -12,8 +12,9 @@ import {
   type ParkingSpace,
   type ParkingSpaceStatus,
 } from "@/app/lib/api/spaces";
-import { getTicketsPaginated, type Ticket } from "@/app/lib/api/tickets";
+import { getTickets, getTicketsPaginated, type Ticket } from "@/app/lib/api/tickets";
 import {
+  getPayments,
   getPaymentsPaginated,
   type Payment,
   type PaymentMethod,
@@ -126,7 +127,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [lots, setLots] = useState<ParkingLot[]>([]);
-  const [selectedLot, setSelectedLot] = useState<number | "ALL">(1);
+  const [selectedLot, setSelectedLot] = useState<number | "ALL">("ALL");
 
   const [spaces, setSpaces] = useState<ParkingSpace[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -154,8 +155,10 @@ export default function DashboardPage() {
       ] = await Promise.all([
         getParkingLots().catch(() => []),
         getParkingSpaces(),
-        getTicketsPaginated({ page: 1, limit: 100 }),
-        getPaymentsPaginated({ page: 1, limit: 100 }),
+        getTickets({ lotId: selectedLot === "ALL" ? undefined : Number(selectedLot) }),
+        getPayments({
+          lotId: selectedLot === "ALL" ? undefined : Number(selectedLot),
+        }),
         SubscriptionsService.findAll(),
         getReservationsPaginated({ page: 1, limit: 100 }).catch(() => ({
           data: [],
@@ -281,6 +284,7 @@ export default function DashboardPage() {
 
   const filteredPayments = useMemo(() => {
     const q = searchText.trim().toLowerCase();
+    console.log("🚀 ~ DashboardPage ~ lotPayments:", lotPayments)
     return lotPayments.filter((payment) => {
       const paymentDate = resolvePaymentDate(payment as PaymentWithFallbackDates);
       if (!isWithinRange(paymentDate, dateRange)) return false;
@@ -388,10 +392,11 @@ export default function DashboardPage() {
   );
 
   const activeTicketsCount = useMemo(
-    () =>
-      lotTickets.filter(
+    () =>{
+      return lotTickets.filter(
         (t) => String(t.status || "").trim().toUpperCase() === "ACTIVE",
-      ).length,
+      ).length
+    },
     [lotTickets],
   );
 
@@ -410,10 +415,10 @@ export default function DashboardPage() {
       label: lot.name,
       value: Number(lot.id),
     }));
-    if (items.length === 0) {
-      items.push({ label: "Lote 1", value: 1 });
-    }
-    return [{ label: "Todos los lotes", value: "ALL" as const }, ...items];
+    // if (items.length === 0) {
+    //   items.push({ label: "Localidad", value: 1 });
+    // }
+    return [{ label: "Todas localidades", value: "ALL" as const }, ...items];
   }, [lots]);
 
   return (

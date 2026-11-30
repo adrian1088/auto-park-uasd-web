@@ -23,12 +23,7 @@ import { getParkingLots } from "@/app/lib/api/lots";
 import type { ParkingLot } from "@/app/lib/api/lots";
 import DataTableParkingSpace from "./components/DataTableParkingSpace";
 import FormParkingSpace from "./components/FormParkingSpace";
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Ocurrió un error inesperado.";
-}
+import { getErrorMessage } from "@/app/lib/utils";
 
 function isParkingSpaceType(value: unknown): value is ParkingSpaceType {
   return (
@@ -84,7 +79,10 @@ const ParkingSpacesPage = () => {
   const [selectedSpace, setSelectedSpace] = useState<ParkingSpace | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
-  const [messageApi, contextHolder] = message.useMessage();
+  const [messageApi, contextHolder] = message.useMessage({
+    duration: 10,
+    maxCount: 3,
+  });
 
   // El API solo lista pisos de un estacionamiento: el filtrado o, si no hay, el primero.
   const floorsLotId = filterLotId ?? (lots[0] ? Number(lots[0].id) : undefined);
@@ -134,13 +132,13 @@ const ParkingSpacesPage = () => {
   }, [floorsLotId]);
 
   const openCreateModal = () => {
-    form.resetFields();
-    form.setFieldsValue({
-      floorId:
-        filterFloorId ?? (floors[0] ? Number(floors[0].id) : undefined),
-      spaceNumber: "",
-      type: "CAR",
-    });
+    // form.resetFields();
+    // form.setFieldsValue({
+    //   floorId:
+    //     filterFloorId ?? (floors[0] ? Number(floors[0].id) : undefined),
+    //   spaceNumber: "",
+    //   type: "CAR",
+    // });
     setMode("create");
     setSelectedSpace(null);
     setModalOpen(true);
@@ -149,13 +147,13 @@ const ParkingSpacesPage = () => {
   const openEditModal = async (id: number) => {
     try {
       const space = await getParkingSpace(id);
-      form.resetFields();
-      form.setFieldsValue({
-        spaceNumber: space.spaceNumber,
-        type: space.type,
-        floorId: Number(space.floor.id),
-        status: space.status,
-      });
+      // form.resetFields();
+      // form.setFieldsValue({
+      //   spaceNumber: space.spaceNumber,
+      //   type: space.type,
+      //   floorId: Number(space.floor.id),
+      //   status: space.status,
+      // });
       setMode("edit");
       setSelectedSpace(space);
       setModalOpen(true);
@@ -170,7 +168,7 @@ const ParkingSpacesPage = () => {
     if (saving) return;
     setModalOpen(false);
     setSelectedSpace(null);
-    form.resetFields();
+    // form.resetFields();
   };
 
   const handleSubmit = async (values: Record<string, unknown>) => {
@@ -198,7 +196,7 @@ const ParkingSpacesPage = () => {
       setFilterFloorId(fields.floorId);
       setModalOpen(false);
       setSelectedSpace(null);
-      form.resetFields();
+      // form.resetFields();
       setReloadKey((key) => key + 1);
     } catch (error) {
       messageApi.error(
