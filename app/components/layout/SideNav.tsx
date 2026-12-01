@@ -161,6 +161,12 @@ key: "check-in",
         matchPrefixes: ["/settings/users"],
       },
       {
+        key: "audit-logs",
+        label: "Registros de auditoría",
+        href: "/settings/audit-logs",
+        matchPrefixes: ["/settings/audit-logs"],
+      },
+      {
         key: "rates",
         label: "Tarifas",
         href: "/settings/rates",
