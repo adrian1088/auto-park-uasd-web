@@ -14,21 +14,30 @@ import {
 import Link from "antd/lib/typography/Link";
 import Avatar from "../Avatar";
 import { useEffect, useState } from "react";
+import { isStaff, type CurrentUser } from "@/app/lib/auth/current-user";
 
 const { Text } = Typography;
-export type CurrentUser = {
-  id: number;
-  email: string;
-  name: string;
-  role: string;
-  status: string;
-};
 
 type HeaderUserSectionProps = {
   user: CurrentUser | null;
   isLoggingOut: boolean;
   onLogout: () => void;
 };
+
+function formatCurrentDateTime() {
+  const now = new Date();
+  const date = now.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+  const time = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${date} ${time}`;
+}
 
 export function HeaderUserSection({
   user,
@@ -50,11 +59,11 @@ useEffect(() => {
 }, []);
 
   const items: MenuProps["items"] = [
-    {
+    ...(user && isStaff(user.role) ? [{
       label: <Link href="/profile">Mi Perfil</Link>,
       key: "profile",
       icon: <UserOutlined />,
-    },
+    }] : []),
     {
       label: "Cerrar sesión",
       key: "logout",
@@ -70,29 +79,12 @@ useEffect(() => {
     }
   };
 
-const formatCurrentDateTime = () => {
-  const now = new Date();
-
-  const date = now.toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-
-  const time = now.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-
-  return `${date} ${time}`;
-};
   return (
     <Space size="middle">
       <Text type="secondary">{currentDateTime}</Text>
-      <Badge count="0">
+      {/* <Badge count="0">
         <Button type="dashed" shape="circle" icon={<BellOutlined />} />
-      </Badge>
+      </Badge> */}
       <Divider vertical />
       <Dropdown
         trigger={["click"]}

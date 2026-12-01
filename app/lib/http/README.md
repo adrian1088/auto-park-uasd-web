@@ -136,4 +136,4 @@ Nota: en API_PROXY_TARGET no uses IPv6 con corchetes ([::1]): Next lo interpreta
 
 ## Rutas privadas
 
-proxy.ts redirige a /sign-in?next=<ruta> si no hay cookie de sesión (modo cookie). Configura en AUTH_COOKIE_NAMES los nombres reales de las cookies del API (Authentication,Refresh). En modo localStorage la guarda la hace el layout privado en el cliente.
+proxy.ts redirige a /sign-in?next=<ruta> si no hay cookie de sesión (modo cookie). Configura en AUTH_COOKIE_NAMES los nombres reales de las cookies del API (Authentication,Refresh). En ambos modos, el layout privado consulta `/auth/me` antes de mostrar contenido y aplica el menú y las rutas según el rol. La API debe validar los permisos sobre los datos independientemente de la interfaz. No se redirige automáticamente desde `/sign-in` por la sola presencia de cookies, ya que pueden estar vencidas.
