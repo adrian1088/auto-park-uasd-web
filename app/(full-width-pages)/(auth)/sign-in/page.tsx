@@ -10,9 +10,9 @@ import {
   message,
 } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { login } from "@/app/lib/api/auth";
+import { getCurrentUser, login } from "@/app/lib/api/auth";
 import { http } from "@/app/lib/http";
 import { AppLogo } from "@/app/components/AppLogo";
 import { getErrorMessage } from "@/app/lib/utils";
@@ -25,10 +25,17 @@ const SignInPage = () => {
   const isLoading = false;
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const loginStarted = useRef(false);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      router.replace("/");
+    if (isAuthenticated && !loginStarted.current) {
+      void getCurrentUser()
+        .then((user) => {
+          router.replace(user.role === "user" ? "/reservations" : "/");
+        })
+        .catch((error: unknown) => {
+          setErrorMessage(getErrorMessage(error));
+        });
     }
   }, [isAuthenticated, isLoading, router]);
 
@@ -37,15 +44,21 @@ const SignInPage = () => {
     password: string;
     remember: boolean;
   }) => {
+    loginStarted.current = true;
     setSubmitting(true);
     setErrorMessage(null);
 
     try {
       await login(values.identifier, values.password);
+      const user = await getCurrentUser();
       message.success("Bienvenido de nuevo");
       const next = new URLSearchParams(window.location.search).get("next");
       router.replace(
-        next && next.startsWith("/") && !next.startsWith("//") ? next : "/",
+        next && next.startsWith("/") && !next.startsWith("//")
+          ? next
+          : user.role === "user"
+            ? "/reservations"
+            : "/",
       );
     } catch (error) {
       const errorMsg = getErrorMessage(error);

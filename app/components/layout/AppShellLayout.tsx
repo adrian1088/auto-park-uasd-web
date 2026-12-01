@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, Flex, Layout, Menu, MenuProps } from "antd";
-import Image from "next/image";
 import { useState } from "react";
 import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
 import { getSidebarNavState, SidebarNavItemConfig } from "./SideNav";
-import { CurrentUser, HeaderUserSection } from "./HeaderUserSection";
+import { HeaderUserSection } from "./HeaderUserSection";
+import type { CurrentUser } from "@/app/lib/auth/current-user";
 import Link from "next/link";
 import { AppLogo } from "../AppLogo";
 

@@ -1,8 +1,9 @@
 import { http } from "@/app/lib/http";
 import type { ApiResponseWithPagination, ApiResponse, ApiParamsPagination } from "@/app/lib/api/base";
 export enum UserRole {
-  ADMIN = "ADMIN",
-  USER = "USER",
+  ADMIN = "admin",
+  OPERATOR = "operator",
+  USER = "user",
 }
 
 export enum UserStatus {

@@ -1,5 +1,21 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Roles y reservaciones
+
+Los roles `admin` y `operator` ven el menú completo. El rol `user` ve
+únicamente Reservaciones y, al iniciar sesión sin una ruta de destino, entra
+en esa pantalla. Si intenta abrir otra pantalla privada, se muestra acceso
+denegado.
+
+La API limita las consultas y acciones de reservaciones de `user` a las
+asociadas a su ID. Las reservas de invitados creadas por personal no se
+asocian automáticamente por correo. Las demás API no están restringidas por
+rol como parte de esta funcionalidad; ocultar el menú no las protege.
+
+La API incluida utiliza cookies de sesión; configura
+`NEXT_PUBLIC_TOKEN_STORAGE=cookie` y, si web y API no comparten origen de
+cookies, usa el proxy de API descrito en `app/lib/http/README.md`.
+
 ## Getting Started
 
 First, run the development server:

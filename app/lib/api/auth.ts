@@ -1,6 +1,6 @@
 import { http } from "@/app/lib/http";
 import { httpConfig } from "@/app/lib/http/config";
-import type { CurrentUser } from "@/app/components/layout/HeaderUserSection";
+import { isUserRole, type CurrentUser } from "@/app/lib/auth/current-user";
 
 type LoginResponse = { accessToken?: string };
 
@@ -36,6 +36,15 @@ export const logout = async () => {
 
 export const getCurrentUser = async () => {
   const result = await http.get<{ data: CurrentUser }>(httpConfig.mePath);
+  console.log("🚀 ~ getCurrentUser ~ result:", result)
+  if (
+    !result?.data ||
+    // !Number.isInteger(result.data.id) ||
+    // result.data.id < 1 ||
+    !isUserRole(result.data.role)
+  ) {
+    throw new Error("La sesión contiene un usuario o rol no válido.");
+  }
   return result.data;
 };
 

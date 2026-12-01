@@ -115,6 +115,7 @@ const SubscriptionsPage = () => {
   };
 
   const openEditModal = (record: Subscription) => {
+    console.log("🚀 ~ openEditModal ~ record:", record)
     setEditingSub(record);
     // form.setFieldsValue({
     //   userId: record.userId,

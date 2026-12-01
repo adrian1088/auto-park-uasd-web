@@ -330,7 +330,7 @@ export default function CustomerPanelPage() {
   const [isSubscriptionTicket, setIsSubscriptionTicket] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [countdown, setCountdown] = useState(5);
+  const [countdown, setCountdown] = useState(10);
 
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const flowTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -420,7 +420,7 @@ export default function CustomerPanelPage() {
           if (countdownRef.current) clearInterval(countdownRef.current);
           setStep("initial");
           setEntryType("SIN_RESERVACION");
-          return 5;
+          return 10;
         }
         return c - 1;
       });
@@ -457,9 +457,9 @@ export default function CustomerPanelPage() {
     setStep("ticket");
 
     flowTimeoutRef.current = setTimeout(() => {
-      setCountdown(5);
+      setCountdown(10);
       setStep("open");
-    }, 3500);
+    }, 10000);
   };
 
   const getAllActivePlatesSet = async (): Promise<Set<string>> => {

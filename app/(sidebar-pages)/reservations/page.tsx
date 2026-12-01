@@ -8,6 +8,7 @@ import {
 } from "@/app/lib/api/reservations";
 import { getParkingSpaces, type ParkingSpace } from "@/app/lib/api/spaces";
 import { HttpError } from "@/app/lib/http";
+import { isStaff, useCurrentUser } from "@/app/lib/auth/current-user";
 import { Button, Card, Flex, Form, message } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useState } from "react";
@@ -22,19 +23,6 @@ import {
 
 const PRIMICIA_MINUTES = 25;
 
-type UserPayload = {
-  id?: string | number;
-  name?: string;
-  email?: string;
-  role?: string;
-  status?: string;
-};
-
-type MeResponse = UserPayload & {
-  data?: UserPayload;
-  user?: UserPayload;
-};
-
 function getErrorMessage(error: unknown) {
   if (error instanceof HttpError) {
     const body = error.body;
@@ -45,29 +33,6 @@ function getErrorMessage(error: unknown) {
     }
   }
   return error instanceof Error ? error.message : "Ocurrió un error inesperado.";
-}
-
-function isStaffRole(role?: unknown): boolean {
-  const normalized = String(role || "").trim().toLowerCase();
-  return normalized === "admin" || normalized === "operator";
-}
-
-async function fetchIsStaff(): Promise<boolean> {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1"
-  ).replace(/\/$/, "");
-
-  try {
-    const res = await fetch(`${baseUrl}/auth/me`, {
-      credentials: "include",
-    });
-    if (!res.ok) return false;
-    const json = (await res.json()) as MeResponse;
-    const role = json?.data?.role ?? json?.user?.role ?? json?.role;
-    return isStaffRole(role);
-  } catch {
-    return false;
-  }
 }
 
 function getReservationFields(
@@ -111,24 +76,12 @@ const ReservationsPage = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [isStaff, setIsStaff] = useState(false);
+  const staff = isStaff(useCurrentUser().role);
   const [messageApi, contextHolder] = message.useMessage();
 
   const refreshData = useCallback(() => {
     setReloadKey((k) => k + 1);
     setSpacesReload((k) => k + 1);
-  }, []);
-
-  const syncRole = useCallback(async (): Promise<boolean> => {
-    try {
-      const staff = await fetchIsStaff();
-      setIsStaff(staff);
-      return staff;
-    } catch (error) {
-      console.error("[ReservationsPage][syncRole] Error:", error);
-      setIsStaff(false);
-      return false;
-    }
   }, []);
 
   useEffect(() => {
@@ -137,13 +90,9 @@ const ReservationsPage = () => {
     const loadData = async () => {
       setSpacesLoading(true);
       try {
-        const [spacesData, staff] = await Promise.all([
-          getParkingSpaces(),
-          fetchIsStaff(),
-        ]);
+        const spacesData = await getParkingSpaces();
         if (!active) return;
         setSpaces(spacesData);
-        setIsStaff(staff);
       } catch (error) {
         console.error("[ReservationsPage][loadData] Error:", error);
         if (active) {
@@ -162,15 +111,9 @@ const ReservationsPage = () => {
     };
   }, [messageApi, spacesReload]);
 
-  const openCreateModal = async () => {
-    try {
-      await syncRole();
-      form.resetFields();
-      setModalOpen(true);
-    } catch (error) {
-      console.error("[ReservationsPage][openCreateModal] Error:", error);
-      messageApi.error(`No se pudo abrir el formulario: ${getErrorMessage(error)}`);
-    }
+  const openCreateModal = () => {
+    form.resetFields();
+    setModalOpen(true);
   };
 
   const closeModal = () => {
@@ -182,7 +125,6 @@ const ReservationsPage = () => {
   const handleSubmit = async (values: ReservationFormValues) => {
     setSaving(true);
     try {
-      const staff = await syncRole();
       const payload = getReservationFields(values, staff);
       await createReservation(payload);
       messageApi.success("Reservación creada correctamente.");
@@ -222,12 +164,12 @@ const ReservationsPage = () => {
       />
 
       <Card
-        title="Todas las reservaciones"
+        title={staff ? "Todas las reservaciones" : "Mis reservaciones"}
         styles={{ body: { padding: 0 } }}
         extra={
           <Button
             type="primary"
-            onClick={() => void openCreateModal()}
+            onClick={openCreateModal}
             loading={spacesLoading}
           >
             Nueva reservación
@@ -247,7 +189,7 @@ const ReservationsPage = () => {
         loading={saving}
         form={form}
         spaces={spaces}
-        isStaff={isStaff}
+        isStaff={staff}
       />
     </Flex>
   );
